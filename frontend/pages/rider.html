@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rider Dashboard - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { background: var(--bg-color); }
+    .rider-container { max-width: 600px; margin: 40px auto; }
+    .mission-card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .btn { padding: 12px 20px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; color: white; width: 100%; margin-top: 10px; }
+    .btn-green { background: #16A34A; }
+    .btn-blue { background: #2563EB; }
+    #map { height: 300px; width: 100%; border-radius: 12px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="rider-container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
+      <h2>Delivery Partner Dashboard</h2>
+      <button onclick="handleLogout()" style="background:var(--accent-red); color:white; padding:8px 16px; border:none; border-radius:8px; cursor:pointer;">Logout</button>
+    </div>
+
+    <div class="mission-card" id="missionContainer">
+      <h3 style="color: var(--text-muted);">Fetching Assigned Order...</h3>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const API_BASE = "http://localhost:5000/api/dash";
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+    if (!token || user.role !== 'rider') {
+      window.location.href = "login.html";
+    }
+
+    lucide.createIcons();
+    let currentOrderId = null;
+    let riderLat = null, riderLng = null;
+    let map, customerMarker, vendorMarker, riderMarker;
+
+    async function fetchMission() {
+      try {
+        const res = await fetch(`${API_BASE}/rider/mission`, { headers: { "x-auth-token": token } });
+        const data = await res.json();
+        const container = document.getElementById("missionContainer");
+
+        if (data.success && data.order) {
+          const order = data.order;
+          currentOrderId = order.id;
+
+          container.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h3 style="color:var(--accent-primary);">Current Mission</h3>
+              <span style="background:#FEF3C7; color:#92400E; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:bold;">${order.status.toUpperCase()}</span>
+            </div>
+            <p><strong>Tracking ID:</strong> ${order.tracking_id}</p>
+            <p><strong>Meal:</strong> ${order.meal_type} (Qty: ${order.quantity})</p>
+            <p><strong>Customer Address:</strong> ${order.delivery_address || 'Not specified'}</p>
+            <div id="map"></div>
+            ${order.status === 'out for delivery' ? `<button class="btn btn-green" onclick="markDelivered(${order.id})">Mark as Delivered</button>` : ''}
+          `;
+
+          initMap(order);
+        } else {
+          container.innerHTML = `
+            <div style="text-align:center; padding:40px 0;">
+              <i data-lucide="check-circle" style="width:48px; height:48px; color:#16A34A; margin-bottom:16px;"></i>
+              <h3>No Active Mission</h3>
+              <p style="color:var(--text-muted);">You are currently unassigned. Wait for a vendor to assign you an order.</p>
+            </div>
+          `;
+          lucide.createIcons();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function initMap(order) {
+      if (!map) {
+        map = L.map('map').setView([28.6139, 77.2090], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+      }
+
+      const vIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3081/3081986.png', iconSize: [35,35] });
+      const cIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3177/3177440.png', iconSize: [35,35] });
+      const rIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/2952/2952402.png', iconSize: [40,40] });
+
+      // If vendor and customer have locations, plot them
+      if (order.vendor_lat && order.vendor_lng) {
+        if (!vendorMarker) vendorMarker = L.marker([order.vendor_lat, order.vendor_lng], {icon: vIcon}).addTo(map);
+      }
+      if (order.delivery_lat && order.delivery_lng) {
+        if (!customerMarker) customerMarker = L.marker([order.delivery_lat, order.delivery_lng], {icon: cIcon}).addTo(map);
+      }
+
+      // Rider's own live location tracking
+      if (navigator.geolocation) {
+        navigator.geolocation.watchPosition((pos) => {
+          riderLat = pos.coords.latitude;
+          riderLng = pos.coords.longitude;
+
+          if (!riderMarker) {
+            riderMarker = L.marker([riderLat, riderLng], {icon: rIcon}).addTo(map);
+          } else {
+            riderMarker.setLatLng([riderLat, riderLng]);
+          }
+          
+          if (vendorMarker || customerMarker) {
+             const group = new L.featureGroup([riderMarker, vendorMarker, customerMarker].filter(Boolean));
+             map.fitBounds(group.getBounds(), { padding: [30,30] });
+          } else {
+             map.setView([riderLat, riderLng], 15);
+          }
+
+          // Push location to backend
+          fetch(`${API_BASE}/update-location`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+            body: JSON.stringify({ lat: riderLat, lng: riderLng })
+          });
+        }, (err) => console.error(err), { enableHighAccuracy: true });
+      }
+    }
+
+    async function markDelivered(orderId) {
+      if (!confirm("Are you sure you have delivered the order?")) return;
+      try {
+        await fetch(`${API_BASE}/rider/mark-delivered`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+          body: JSON.stringify({ order_id: orderId })
+        });
+        alert("Mission Complete! Great job.");
+        fetchMission();
+      } catch(e) { console.error(e); }
+    }
+
+    function handleLogout() {
+      localStorage.clear();
+      window.location.href = "login.html";
+    }
+
+    fetchMission();
+  </script>
+</body>
+</html>

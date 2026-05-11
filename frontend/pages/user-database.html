@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Database - Admin HQ</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+            Admin HQ
+        </div>
+        <nav>
+            <a href="admin.html">Overview Stats</a>
+            <a href="user-database.html" class="active">User Database</a>
+            <a href="fleet.html">Fleet / Partners</a>
+            <a href="payouts.html">Payouts</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:#FF3B30; text-align:left; font-weight:600; cursor:pointer; padding:12px 16px;">System Logout</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>User Database</h1>
+                <p style="color:var(--text-sec);">Manage all registered users on the platform.</p>
+            </div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="dash-card" style="grid-column: span 3;">
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Test User</td>
+                                <td>user@test.com</td>
+                                <td>Student</td>
+                                <td><button style="background:transparent; border:1px solid #ddd; padding:4px 8px; cursor:pointer;">View</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/admin.js"></script>
+</body>
+</html>

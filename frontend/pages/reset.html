@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset Password - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <style>
+        .pw-rules { margin: -4px 0 12px; padding: 12px 16px; background: var(--surface-hover); border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .pw-rules p { font-size: 12px; font-weight: 600; color: var(--text-sec); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .pw-rules ul { list-style: none; padding: 0; margin: 0; }
+        .pw-rules li { font-size: 13px; color: var(--accent-red); padding: 3px 0; transition: color 0.2s; }
+        .pw-rules li::before { content: '\2717 '; margin-right: 6px; }
+        .pw-rules li.valid { color: var(--accent-green); }
+        .pw-rules li.valid::before { content: '\2713 '; }
+    </style>
+</head>
+<body class="auth-body">
+
+<div class="container">
+    <div class="register-box">
+        <h2>Reset Password</h2>
+
+        <form id="resetForm">
+            <div class="input-group">
+                <input type="text" id="resetOtp" required placeholder=" " autocomplete="one-time-code">
+                <label>Enter OTP from Email</label>
+            </div>
+
+            <div class="input-group">
+                <input type="password" id="resetNewPassword" required placeholder=" " minlength="8">
+                <label>New Password</label>
+            </div>
+            <div class="pw-rules" id="pwRules">
+                <p>Password Requirements</p>
+                <ul>
+                    <li id="rule-length">At least 8 characters</li>
+                    <li id="rule-upper">1 uppercase letter (A-Z)</li>
+                    <li id="rule-lower">1 lowercase letter (a-z)</li>
+                    <li id="rule-number">1 number (0-9)</li>
+                    <li id="rule-special">1 special character (@$!%*?&#)</li>
+                </ul>
+            </div>
+
+            <div class="input-group">
+                <input type="password" id="resetConfirmPassword" required placeholder=" ">
+                <label>Confirm Password</label>
+            </div>
+
+            <button type="submit">Update Password</button>
+        </form>
+    </div>
+</div>
+
+<script src="../assets/js/reset.js"></script>
+</body>
+</html>

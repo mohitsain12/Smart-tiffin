@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Portal - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Leaflet CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Smart Tiffin
+        </div>
+        <nav>
+            <a href="vendor.html" class="active">Live Queue</a>
+            <a href="menu-management.html">Menu Management</a>
+            <a href="financials.html">Financials</a>
+            <a href="vendor-profile.html">Vendor Profile</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:var(--text-sec); text-align:left; font-weight:500; cursor:pointer; padding:12px 16px;">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>Vendor Operations, <span id="vendorName">Partner</span></h1>
+                <p style="color:var(--text-sec);">Manage your orders, dispatch fleet, and see daily financials.</p>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <button onclick="openVendorLocationModal()" style="padding: 10px 20px; border-radius: 20px; background: #2563EB; color: #fff; border: none; font-weight: 600; cursor: pointer;">📍 Set Location</button>
+                <button onclick="window.location.href='menu-management.html'" style="padding: 10px 20px; border-radius: 20px; background: var(--accent-primary); color: #fff; border: none; font-weight: 600; cursor: pointer;">+ Update Menu</button>
+            </div>
+        </div>
+
+        <div class="dash-grid">
+            
+            <!-- Real-time Order Queue with Dispatch -->
+            <div class="dash-card" style="grid-column: span 2;">
+                <h3>Active Orders Queue</h3>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Meal Type</th>
+                                <th>Assign Partner</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderTable">
+                            <!-- Populated heavily via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Realistic Financial Output -->
+            <div class="dash-card" style="grid-column: span 2;">
+                <h3>Monthly Profit & Loss Cycle</h3>
+                <p style="font-size:13px; color:var(--text-sec); margin-bottom: 24px;">Hover to view detailed gross revenue vs expenses.</p>
+                <div style="height: 350px; width: 100%;">
+                    <canvas id="vendorFinancialChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Current Daily Menu -->
+            <div class="dash-card">
+                <h3>Today's Served Menu</h3>
+                <ul id="vendorMenuOverview" style="list-style:none; margin-top:16px;">
+                    <!-- Populated via JS -->
+                </ul>
+            </div>
+
+
+
+        </div>
+
+    </main>
+</div>
+
+<!-- Vendor Location Modal -->
+<div id="vendorLocationModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div style="background:white; padding:24px; border-radius:12px; width:90%; max-width:500px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h3>Set Your Kitchen Location</h3>
+            <button onclick="document.getElementById('vendorLocationModal').style.display='none'" style="border:none; background:none; cursor:pointer; font-size:20px;">&times;</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">Drag the marker to pinpoint your exact kitchen location. This helps delivery partners find you quickly.</p>
+        <div style="margin-bottom: 12px;">
+            <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px;">Kitchen Address</label>
+            <input type="text" id="vendorAddressText" placeholder="Enter Full Address" style="width:100%; padding:10px; border:1px solid var(--border-color); border-radius:8px;">
+        </div>
+        <div id="vendorMap" style="height:250px; width:100%; border-radius:8px; margin-bottom:16px; z-index:0;"></div>
+        <button onclick="saveVendorLocation()" style="width:100%; padding:12px; background:#16A34A; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Save Location</button>
+    </div>
+</div>
+
+<script src="../assets/js/vendor.js"></script>
+</body>
+</html>

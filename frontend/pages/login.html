@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="auth-body">
+
+<div class="container">
+    <div class="register-box">
+        <div style="text-align:center; margin-bottom:20px; color:var(--accent-primary);">
+            <i data-lucide="lock" style="width:40px; height:40px;"></i>
+        </div>
+        <h2>Sign In</h2>
+
+        <form id="loginForm">
+            <div class="input-group">
+                <input type="email" id="loginEmail" placeholder=" " required>
+                <label>Email</label>
+            </div>
+
+            <div class="input-group">
+                <input type="password" id="loginPassword" placeholder=" " required>
+                <label>Password</label>
+            </div>
+
+            <button type="submit">Sign In</button>
+
+            <p style="text-align:center; margin-top:20px; font-size:14px; color:var(--text-sec);">
+                Don't have an account?
+                <a href="register.html" style="color:var(--accent-primary); font-weight:600; text-decoration:none;">
+                    Create one now.
+                </a>
+            </p>
+
+            <p class="forgot" style="text-align:center; margin-top:10px;">
+                <a href="forgot.html" style="font-size:13px; color:var(--text-muted); text-decoration:none;">Forgot Password?</a>
+            </p>
+        </form>
+    </div>
+</div>
+
+<script src="../assets/js/login.js"></script>
+<script>lucide.createIcons();</script>
+</body>
+</html>

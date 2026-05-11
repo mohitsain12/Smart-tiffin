@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu Management - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Smart Tiffin
+        </div>
+        <nav>
+            <a href="vendor.html">Live Queue</a>
+            <a href="menu-management.html" class="active">Menu Management</a>
+            <a href="financials.html">Financials</a>
+            <a href="vendor-profile.html">Vendor Profile</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:var(--text-sec); text-align:left; font-weight:500; cursor:pointer; padding:12px 16px;">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>Menu Management</h1>
+                <p style="color:var(--text-sec);">Add or update your daily offerings.</p>
+            </div>
+            <a href="add-menu-item.html" style="text-decoration:none; padding: 10px 20px; border-radius: 20px; background: var(--accent-primary); color: #fff; border: none; font-weight: 600; cursor: pointer;">+ Add Item</a>
+        </div>
+
+        <div class="dash-grid" id="menuListContainer">
+            <!-- Populated via JS -->
+        </div>
+
+        <div class="dash-header" style="margin-top:40px; border-top:1px solid var(--border-color); padding-top:40px;">
+            <div>
+                <h1>Subscription Plans</h1>
+                <p style="color:var(--text-sec);">Offer weekly and monthly subscription plans.</p>
+            </div>
+            <button onclick="document.getElementById('addPlanModal').style.display='block'" style="padding: 10px 20px; border-radius: 20px; background: var(--accent-primary); color: #fff; border: none; font-weight: 600; cursor: pointer;">+ New Plan</button>
+        </div>
+
+        <div class="dash-grid" id="plansListContainer">
+            <!-- Populated via JS -->
+        </div>
+    </main>
+
+    <!-- Simple Add Plan Modal -->
+    <div id="addPlanModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+        <div style="background:white; padding:32px; border-radius:20px; width:400px; max-width:90%; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%);">
+            <h3>Create Subscription Plan</h3>
+            <form id="addPlanForm" style="margin-top:20px;">
+                <div class="input-group">
+                    <input type="text" id="planType" placeholder=" " required>
+                    <label>Plan Type (e.g. Student, Premium)</label>
+                </div>
+                <div class="input-group">
+                    <select id="planDuration" required style="width:100%; padding:14px; border:1px solid var(--border-color); border-radius:var(--radius-sm); outline:none;">
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+                <div class="input-group" style="margin-top:16px;">
+                    <input type="number" id="planPrice" placeholder=" " required min="1">
+                    <label>Price (₹)</label>
+                </div>
+                <div style="display:flex; gap:12px; margin-top:20px;">
+                    <button type="button" onclick="document.getElementById('addPlanModal').style.display='none'" style="flex:1; padding:12px; background:white; border:1px solid var(--border-color); border-radius:8px; cursor:pointer;">Cancel</button>
+                    <button type="submit" style="flex:1; padding:12px; background:var(--accent-primary); color:white; border:none; border-radius:8px; cursor:pointer;">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="../assets/js/vendor.js"></script>
+<script>
+    if(window.location.pathname.includes('menu-management.html')) {
+        document.getElementById('addPlanModal').style.display = 'none';
+        
+        const addPlanForm = document.getElementById('addPlanForm');
+        if (addPlanForm) {
+            addPlanForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const type = document.getElementById('planType').value;
+                const duration = document.getElementById('planDuration').value;
+                const price = document.getElementById('planPrice').value;
+
+                try {
+                    const res = await fetch("http://localhost:5000/api/dash/vendor-plan", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ vendor_id: user.id, plan_type: type, plan_duration: duration, price })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        document.getElementById('addPlanModal').style.display = 'none';
+                        if(typeof fetchPlans === 'function') fetchPlans();
+                    } else {
+                        alert("Failed to add plan.");
+                    }
+                } catch(err) {
+                    console.error(err);
+                }
+            });
+        }
+    }
+</script>
+</body>
+</html>

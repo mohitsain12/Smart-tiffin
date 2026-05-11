@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Subscriptions - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body><div class="dash-layout" style="display: flex; flex-direction: row; width: 100%;">
+
+    <div class="sidebar">
+        <div class="logo">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Smart Tiffin</span>
+        </div>
+        <nav>
+            <a href="dashboard.html"><i data-lucide="home"></i> Overview</a>
+            <a href="subscriptions.html" class="active"><i data-lucide="calendar"></i> Subscriptions</a>
+            <a href="orders.html"><i data-lucide="shopping-bag"></i> My Orders</a>
+            <a href="notifications.html"><i data-lucide="bell"></i> Notifications</a>
+            <a href="settings.html"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <button onclick="handleLogout()" style="border:none; cursor:pointer;"><i data-lucide="log-out"></i> Signout</button>
+    </div>
+
+    <div class="main-content">
+        <div class="dash-header">
+            <h1>My Subscriptions</h1>
+            <p>Manage your plans, billing, and invoices.</p>
+        </div>
+
+        <!-- Active Subscriptions -->
+        <div class="dash-card" style="margin-bottom:24px;">
+            <h3 style="margin-bottom:16px;">Active Subscriptions</h3>
+            <div id="activeSubsList">
+                <p style="color:var(--text-muted); font-size:14px;">Loading subscriptions...</p>
+            </div>
+        </div>
+
+        <!-- Subscribe to Vendor Plans -->
+        <div class="dash-grid">
+            <div class="dash-card">
+                <h3>Select a Vendor</h3>
+                <div id="vendorSelectGrid" style="display:flex; gap:16px; margin-top:20px; overflow-x:auto;">
+                    <p style="color:var(--text-muted); font-size:14px;">Loading vendors...</p>
+                </div>
+            </div>
+            
+            <div class="dash-card" id="plansSection" style="display:none;">
+                <h3 id="planVendorName">Available Plans</h3>
+                <div class="dash-grid" id="plansGrid" style="margin-top:20px;">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoices -->
+        <div class="dash-card" style="margin-top:24px;">
+            <h3 style="margin-bottom:16px;">Payment Invoices</h3>
+            <div style="overflow-x:auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Payment ID</th>
+                            <th>Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoicesTable">
+                        <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5000/api/dash";
+        const PAYMENT_API = "http://localhost:5000/api/payment";
+        const token = localStorage.getItem("token");
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+        if (!token || !user.id) window.location.href = "login.html";
+
+        lucide.createIcons();
+
+        let currentVendorId = null;
+
+        // ============================
+        // ACTIVE SUBSCRIPTIONS
+        // ============================
+        async function loadActiveSubs() {
+            try {
+                const res = await fetch(`${PAYMENT_API}/my-subscriptions`, { headers: { "x-auth-token": token } });
+                const data = await res.json();
+                const container = document.getElementById("activeSubsList");
+
+                if (data.success && data.subscriptions.length > 0) {
+                    const activeSubs = data.subscriptions.filter(s => s.status === 'active');
+                    if (activeSubs.length === 0) {
+                        container.innerHTML = '<p style="color:var(--text-muted); font-size:14px;">No active subscriptions. Subscribe to a vendor below.</p>';
+                        return;
+                    }
+                    container.innerHTML = activeSubs.map(s => {
+                        const endDate = new Date(s.end_date);
+                        const now = new Date();
+                        const diff = endDate - now;
+                        let timeLeft = 'Expired';
+                        let pillColor = '#FEE2E2';
+                        let pillText = '#991B1B';
+
+                        if (diff > 0) {
+                            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                            timeLeft = `${days}d ${hours}h remaining`;
+                            pillColor = '#D1FAE5';
+                            pillText = '#065F46';
+                        }
+
+                        return `
+                        <div style="display:flex; justify-content:space-between; align-items:center; padding:16px; border:1px solid var(--border-color); border-radius:12px; margin-bottom:12px;">
+                            <div>
+                                <h4 style="margin-bottom:4px;">${s.plan_type} Plan <span style="font-size:12px; color:var(--text-muted);">(${s.plan_duration})</span></h4>
+                                <p style="font-size:13px; color:var(--text-sec);">Vendor: ${s.vendor_name || 'N/A'} &bull; &#8377;${s.price}</p>
+                                <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">Ends: ${endDate.toLocaleDateString()}</p>
+                            </div>
+                            <div style="text-align:right;">
+                                <span style="padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; background:${pillColor}; color:${pillText};">&#9203; ${timeLeft}</span>
+                            </div>
+                        </div>`;
+                    }).join("");
+                } else {
+                    container.innerHTML = '<p style="color:var(--text-muted); font-size:14px;">No subscriptions found. Subscribe to a vendor below.</p>';
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        // ============================
+        // VENDOR SELECTION
+        // ============================
+        async function fetchVendors() {
+            try {
+                const res = await fetch(`${API_BASE}/vendors`, { headers: { "x-auth-token": token } });
+                const data = await res.json();
+                if(data.success) {
+                    const grid = document.getElementById("vendorSelectGrid");
+                    if(data.vendors.length === 0) {
+                        grid.innerHTML = '<p>No vendors available.</p>';
+                        return;
+                    }
+                    grid.innerHTML = data.vendors.map(v => {
+                        const safeName = v.name.replace(/'/g, "\\'");
+                        return `
+                        <div onclick="selectVendor(${v.id}, '${safeName}')" style="min-width:240px; border-radius:16px; border:1px solid var(--border-color); cursor:pointer; transition:all 0.3s; overflow:hidden; background:white; display:flex; flex-direction:column; flex:0 0 auto;" class="vendor-card vendor-sel" id="vsel-${v.id}">
+                            <div style="height:140px; background:url('${v.image_url || '../assets/images/default_vendor.png'}') center/cover no-repeat;">
+                            </div>
+                            <div style="padding:16px; display:flex; flex-direction:column; gap:4px;">
+                                <h4 style="font-size:16px; font-weight:700; color:var(--text-primary);">${v.name}</h4>
+                                <div style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-sec);">
+                                    <span style="background:#22C55E; color:white; padding:2px 6px; border-radius:6px; font-weight:bold; font-size:12px; display:inline-flex; align-items:center; gap:2px;">
+                                        ${Number(v.average_rating).toFixed(1)} ★
+                                    </span>
+                                    <span>(${v.rating_count || 0})</span>
+                                </div>
+                                <p style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:4px; margin-top:2px;">
+                                    <span style="display:inline-block; width:12px; height:12px; background:currentColor; mask:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z%22></path><circle cx=%2212%22 cy=%2210%22 r=%223%22></circle></svg>') no-repeat center;"></span>
+                                    ${v.address || 'Location unavailable'}
+                                </p>
+                                <p style="font-size:12px; color:var(--accent-primary); font-weight:600; margin-top:8px;">Select Plans →</p>
+                            </div>
+                        </div>`;
+                    }).join("");
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function selectVendor(id, name) {
+            currentVendorId = id;
+            document.querySelectorAll('.vendor-sel').forEach(el => el.style.borderColor = 'var(--border-color)');
+            document.getElementById(`vsel-${id}`).style.borderColor = 'var(--accent-primary)';
+            
+            document.getElementById('plansSection').style.display = 'block';
+            document.getElementById('planVendorName').innerText = `${name}'s Plans`;
+            const grid = document.getElementById('plansGrid');
+            grid.innerHTML = '<p>Loading plans...</p>';
+
+            try {
+                const res = await fetch(`${API_BASE}/vendor-plans/${id}`, { headers: { "x-auth-token": token } });
+                const data = await res.json();
+                if(data.success) {
+                    if(data.plans.length === 0) {
+                        grid.innerHTML = '<p style="color:var(--text-muted); font-size:14px;">This vendor has no active plans.</p>';
+                        return;
+                    }
+                    grid.innerHTML = data.plans.map(p => {
+                        const safePlan = p.plan_type.replace(/'/g, "\\'");
+                        return `
+                        <div class="dash-card" style="border:1px solid var(--border-color);">
+                            <h4 style="color:var(--accent-primary);">${p.plan_type} Plan <span style="font-size:12px; color:var(--text-muted); font-weight:normal;">(${p.plan_duration})</span></h4>
+                            <h2 style="margin:12px 0;">&#8377;${p.price}</h2>
+                            <button onclick="subscribe(${id}, '${safePlan}', '${p.plan_duration}', ${p.price})" style="width:100%; margin-top:10px; padding:10px; border-radius:8px; border:none; background:var(--accent-primary); color:white; font-weight:bold; cursor:pointer;">Pay & Subscribe</button>
+                        </div>`;
+                    }).join("");
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        // ============================
+        // SUBSCRIBE VIA RAZORPAY
+        // ============================
+        async function subscribe(vendorId, type, duration, price) {
+            try {
+                const orderRes = await fetch(`${PAYMENT_API}/create-order`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                    body: JSON.stringify({
+                        amount: price,
+                        type: 'subscription',
+                        metadata: { vendor_id: vendorId, plan_type: type, plan_duration: duration, price }
+                    })
+                });
+                const orderData = await orderRes.json();
+                if (!orderData.success) { alert(orderData.message); return; }
+
+                const options = {
+                    key: 'rzp_test_SiByB6qNbAHln6',
+                    amount: orderData.order.amount,
+                    currency: 'INR',
+                    name: 'Smart Tiffin',
+                    description: `${type} (${duration}) Subscription`,
+                    order_id: orderData.order.id,
+                    prefill: { name: user.name || '', email: user.email || '', contact: user.phone || '' },
+                    theme: { color: '#E61C23' },
+                    handler: async function(response) {
+                        const verifyRes = await fetch(`${PAYMENT_API}/verify`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                            body: JSON.stringify({
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature,
+                                type: 'subscription',
+                                metadata: { vendor_id: vendorId, plan_type: type, plan_duration: duration, price }
+                            })
+                        });
+                        const verifyData = await verifyRes.json();
+                        if (verifyData.success) {
+                            alert("Subscription activated! \ud83c\udf89");
+                            loadActiveSubs();
+                            loadInvoices();
+                        } else {
+                            alert("Verification failed: " + verifyData.message);
+                        }
+                    },
+                    modal: { ondismiss: () => alert('Payment cancelled.') }
+                };
+
+                new Razorpay(options).open();
+            } catch(err) {
+                console.error(err);
+                alert("Payment failed.");
+            }
+        }
+
+        // ============================
+        // INVOICES
+        // ============================
+        async function loadInvoices() {
+            try {
+                const res = await fetch(`${PAYMENT_API}/invoices`, { headers: { "x-auth-token": token } });
+                const data = await res.json();
+                const tbody = document.getElementById("invoicesTable");
+
+                if (data.success && data.invoices.length > 0) {
+                    tbody.innerHTML = data.invoices.map(inv => {
+                        const statusStyle = inv.status === 'paid' 
+                            ? 'background:#D1FAE5; color:#065F46;' 
+                            : 'background:#FEE2E2; color:#991B1B;';
+                        return `
+                        <tr>
+                            <td style="font-weight:600;">#INV-${String(inv.id).padStart(4, '0')}</td>
+                            <td style="font-size:13px; color:var(--text-sec);">${inv.description || '-'}</td>
+                            <td style="font-weight:700;">&#8377;${inv.amount}</td>
+                            <td><span style="padding:4px 12px; border-radius:20px; font-size:11px; font-weight:700; ${statusStyle}">${inv.status.toUpperCase()}</span></td>
+                            <td style="font-size:12px; font-family:monospace; color:var(--text-muted);">${inv.razorpay_payment_id || '-'}</td>
+                            <td style="font-size:12px;">${new Date(inv.created_at).toLocaleString()}</td>
+                            <td><button onclick="downloadInvoice(${inv.id})" style="padding:4px 12px; background:var(--accent-primary); color:white; border:none; border-radius:6px; cursor:pointer; font-size:12px;">Download</button></td>
+                        </tr>`;
+                    }).join("");
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No invoices yet.</td></tr>';
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function downloadInvoice(id) {
+            try {
+                const res = await fetch(`${PAYMENT_API}/download-invoice/${id}`, {
+                    headers: { "x-auth-token": token }
+                });
+                if (!res.ok) throw new Error("Download failed");
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = `Invoice_${id}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+            } catch(e) {
+                console.error(e);
+                alert("Failed to download invoice");
+            }
+        }
+
+        function handleLogout() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        // Init
+        fetchVendors();
+        loadActiveSubs();
+        loadInvoices();
+    </script>
+</div></body></html>

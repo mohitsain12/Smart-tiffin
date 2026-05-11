@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Financials - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Smart Tiffin
+        </div>
+        <nav>
+            <a href="vendor.html">Live Queue</a>
+            <a href="menu-management.html">Menu Management</a>
+            <a href="financials.html" class="active">Financials</a>
+            <a href="vendor-profile.html">Vendor Profile</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:var(--text-sec); text-align:left; font-weight:500; cursor:pointer; padding:12px 16px;">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>Financial Overview</h1>
+                <p style="color:var(--text-sec);">Track your earnings, payouts, and history.</p>
+            </div>
+            <button onclick="openReportModal()" style="padding: 10px 20px; border-radius: 20px; background: var(--accent-primary); color: #fff; border: none; font-weight: 600; cursor: pointer;">Download Report</button>
+        </div>
+
+        <div class="dash-grid" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="dash-card" style="padding: 20px;">
+                <h3 style="font-size:14px; margin-bottom:8px;">Total Month Money</h3>
+                <h2 id="totalMoney" style="font-size:28px; color:var(--accent-primary);">₹ 0</h2>
+                <p style="color:var(--text-sec); font-size:11px; margin-top:4px;">Combined Orders & Subs</p>
+            </div>
+            <div class="dash-card" style="padding: 20px;">
+                <h3 style="font-size:14px; margin-bottom:8px;">Monthly Subscriptions</h3>
+                <h2 id="totalSubs" style="font-size:28px; color:#15803D;">₹ 0</h2>
+                <p style="color:var(--text-sec); font-size:11px; margin-top:4px;">Revenue from Active Plans</p>
+            </div>
+            <div class="dash-card" style="padding: 20px;">
+                <h3 style="font-size:14px; margin-bottom:8px;">Monthly Direct Orders</h3>
+                <h2 id="totalOrdersMoney" style="font-size:28px; color:#0369A1;">₹ 0</h2>
+                <p style="color:var(--text-sec); font-size:11px; margin-top:4px;">Direct checkout payments</p>
+            </div>
+            <div class="dash-card" style="padding: 20px;">
+                <h3 style="font-size:14px; margin-bottom:8px;">Tiffins Handled</h3>
+                <h2 id="totalTiffins" style="font-size:28px; color:#92400E;">0</h2>
+                <p style="color:var(--text-sec); font-size:11px; margin-top:4px;">Physical individual orders processed</p>
+            </div>
+        </div>
+
+        <div class="dash-card" style="margin-top: 32px; grid-column: span 2;">
+            <h3>User Transaction History</h3>
+            <p style="font-size:13px; color:var(--text-sec); margin-bottom: 24px;">Breakdown of payments received mapping users to their purchases.</p>
+            <div style="overflow-x:auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>User Name</th>
+                            <th>Type of Request</th>
+                            <th>Date</th>
+                            <th>Qty</th>
+                            <th>Amount Paid</th>
+                        </tr>
+                    </thead>
+                    <tbody id="financialsTable">
+                        <tr><td colspan="5" style="text-align:center; padding: 20px; color:var(--text-sec);">Loading live history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div id="reportModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+            <div style="background:white; padding:30px; border-radius:20px; width:400px; max-width:90%;">
+                <h3 style="margin-bottom:20px;">Download Financial Report</h3>
+                
+                <div style="margin-bottom:16px;">
+                    <label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Report Format</label>
+                    <select id="reportFormat" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border-color);">
+                        <option value="pdf">PDF Document (.pdf)</option>
+                        <option value="excel">Excel Spreadsheet (.xlsx)</option>
+                        <option value="word">Word Document (.docx)</option>
+                    </select>
+                </div>
+                
+                <div style="margin-bottom:24px;">
+                    <label style="display:block; font-size:13px; font-weight:600; margin-bottom:8px;">Timeframe</label>
+                    <select id="reportTimeframe" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border-color);">
+                        <option value="today">Today</option>
+                        <option value="last_week">Last 7 Days</option>
+                        <option value="last_month">Last 30 Days</option>
+                    </select>
+                </div>
+                
+                <div style="display:flex; justify-content:flex-end; gap:12px;">
+                    <button onclick="closeReportModal()" style="padding:10px 20px; border-radius:10px; background:#f3f4f6; border:none; cursor:pointer; font-weight:600;">Cancel</button>
+                    <button onclick="downloadReport()" style="padding:10px 20px; border-radius:10px; background:var(--accent-primary); color:white; border:none; cursor:pointer; font-weight:600;">Generate</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/vendor.js"></script>
+</body>
+</html>

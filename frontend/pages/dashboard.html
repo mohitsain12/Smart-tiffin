@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Tiffin 🍱</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.3);
+        }
+
+        body {
+            background: linear-gradient(135deg, #FDF8E1 0%, #FFF5F5 100%);
+            min-height: 100vh;
+        }
+
+        .dash-layout {
+            display: flex;
+            flex-direction: row;
+            min-height: 100vh;
+            width: 100%;
+        }
+        
+        .main-content {
+            flex-grow: 1;
+            padding: 32px 40px;
+            overflow-y: auto;
+            height: 100vh;
+            animation: none !important;
+            opacity: 1 !important;
+            display: block !important;
+        }
+
+        /* Sidebar Glassmorphism */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(15px);
+            border-right: 1px solid var(--glass-border);
+            padding: 30px 20px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            color: var(--text-sec);
+            text-decoration: none;
+            border-radius: 12px;
+            margin-bottom: 6px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .sidebar nav a:hover {
+            background: rgba(230, 28, 35, 0.05);
+            color: var(--accent-primary);
+            transform: translateX(4px);
+        }
+
+        .sidebar nav a.active {
+            background: var(--gradient-main);
+            color: white;
+            box-shadow: 0 4px 15px rgba(230, 28, 35, 0.25);
+        }
+
+        /* Dashboard Header Fix */
+        .dash-header {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            padding: 24px 40px;
+            border-bottom: 1px solid var(--glass-border);
+            margin: -32px -40px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        /* Card Styling */
+        .dash-card {
+            background: white;
+            border-radius: 20px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .dash-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.06);
+        }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .quick-order-card {
+            background: var(--gradient-main) !important;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .quick-order-card::after {
+            content: '🍱';
+            position: absolute;
+            right: -10px;
+            bottom: -10px;
+            font-size: 80px;
+            opacity: 0.1;
+            transform: rotate(-15deg);
+        }
+
+        .notification-dropdown {
+            position: absolute;
+            top: 80px;
+            right: 40px;
+            width: 320px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+            display: none;
+            z-index: 1000;
+            overflow: hidden;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="dash-layout">
+    <div class="sidebar">
+        <div class="logo">
+            <i data-lucide="utensils" style="color:var(--accent-primary); width:32px; height:32px;"></i>
+            <span style="font-size:22px; font-weight:800; letter-spacing:-1px;">Smart Tiffin</span>
+        </div>
+        <nav style="margin-top:40px; flex-grow:1;">
+            <a href="dashboard.html" class="active" id="nav-overview"><i data-lucide="grid"></i> Overview</a>
+            <a href="subscriptions.html"><i data-lucide="calendar"></i> Subscriptions</a>
+            <a href="orders.html"><i data-lucide="shopping-bag"></i> My Orders</a>
+            <a href="notifications.html"><i data-lucide="bell"></i> Notifications</a>
+            <a href="settings.html"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <button onclick="handleLogout()" style="width:100%; padding:14px; border-radius:12px; border:1px solid var(--border-color); background:white; color:var(--text-sec); cursor:pointer; display:flex; align-items:center; gap:10px; justify-content:center;">
+            <i data-lucide="log-out"></i> Signout
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1 id="welcomeText" style="margin-bottom:4px;">Welcome back!</h1>
+                <p style="color:var(--text-sec); font-size:14px;">Great to see you again 🍱</p>
+            </div>
+            
+            <div style="display:flex; align-items:center; gap:20px; width:50%;">
+                <div class="search-container">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="orderSearch" placeholder="Search vendors..." onkeyup="handleSearch(event)">
+                </div>
+
+                <div id="notifToggleBtn" style="position:relative; cursor:pointer;" onclick="toggleNotifications()">
+                    <div style="background:white; padding:10px; border-radius:12px; border:1px solid var(--border-color); position:relative;">
+                        <i data-lucide="bell" style="width:22px; height:22px; color:var(--text-sec);"></i>
+                        <span id="notifBadge" style="position:absolute; top:-4px; right:-4px; background:var(--accent-red); color:white; font-size:10px; font-weight:bold; padding:2px 6px; border-radius:10px; border:2px solid white; display:none;">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="notificationDropdown" class="notification-dropdown">
+            <div style="padding:18px; background:var(--bg-color); border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700;">Notifications</span>
+                <span onclick="markAllNotificationsRead()" style="font-size:11px; color:var(--accent-primary); cursor:pointer;">Mark all read</span>
+            </div>
+            <div id="notifList" style="max-height:350px; overflow-y:auto;">
+                <!-- Notifs -->
+            </div>
+            <a href="notifications.html" style="display:block; text-align:center; padding:14px; font-size:13px; color:var(--text-sec); text-decoration:none; border-top:1px solid var(--border-color);">View all activity</a>
+        </div>
+
+        <!-- OVERVIEW SECTION -->
+        <div id="overviewSection" class="section">
+            <div class="dash-grid">
+                <div class="dash-card">
+                    <div class="stat-icon" style="background:#EBF5FF; color:#1D4ED8;"><i data-lucide="shopping-cart"></i></div>
+                    <h3 style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">TOTAL ORDERS</h3>
+                    <h2 id="statOrders" style="font-size:28px;">0</h2>
+                </div>
+                <div class="dash-card">
+                    <div class="stat-icon" style="background:#F0FDF4; color:#15803D;"><i data-lucide="wallet"></i></div>
+                    <h3 style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">TOTAL SPENT</h3>
+                    <h2 id="statSpent" style="font-size:28px;">₹0</h2>
+                </div>
+                <div class="dash-card">
+                    <div class="stat-icon" style="background:#FFF1F2; color:#E11D48;"><i data-lucide="credit-card"></i></div>
+                    <h3 style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">ACTIVE PLAN</h3>
+                    <h2 id="statPlan" style="font-size:22px;">None</h2>
+                    <p id="statPlanExpiry" style="font-size:12px; color:var(--text-muted); margin-top:4px;">No active subscription</p>
+                    <div id="subCountdown" style="display:none; margin-top:8px; padding:8px 12px; background:#F0FDF4; border-radius:8px;">
+                        <p style="font-size:12px; font-weight:600; color:#15803D;" id="subTimeLeft"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VENDOR SELECTION SECTION -->
+            <div class="dash-card" style="margin-top:32px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+                    <div>
+                        <h3 style="margin-bottom:4px;">Discover Vendors</h3>
+                        <p style="font-size:13px; color:var(--text-muted);">Choose a vendor to view their daily menu and order</p>
+                    </div>
+                </div>
+                <div id="vendorsList" style="display:flex; gap:16px; overflow-x:auto; padding-bottom:10px;">
+                    <!-- Vendor cards -->
+                    <span style="color:var(--text-muted); font-size:14px;">Loading vendors...</span>
+                </div>
+                
+                <div id="vendorMenuSection" style="margin-top:24px; display:none; padding-top:24px; border-top:1px solid var(--border-color);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                        <h4 id="selectedVendorName">Menu</h4>
+                        <button onclick="promptRateVendor()" style="padding:8px 16px; border-radius:10px; border:1px solid #F59E0B; background:#FEF3C7; color:#B45309; font-weight:600; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:6px;">
+                            <i data-lucide="star" style="width:16px; height:16px;"></i> Rate Vendor
+                        </button>
+                    </div>
+                    <div id="vendorMenuGrid" class="dash-grid" style="grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));">
+                        <!-- Menu items -->
+                    </div>
+                </div>
+            </div>
+
+
+            <div class="dash-card" style="margin-top:32px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+                    <div>
+                        <h3 style="margin-bottom:4px;">Recent Activity</h3>
+                        <p style="font-size:13px; color:var(--text-muted);">Your latest tiffin transactions</p>
+                    </div>
+                    <a href="orders.html" style="padding:8px 16px; border-radius:10px; border:1px solid var(--border-color); color:var(--text-primary); text-decoration:none; font-size:13px; font-weight:600;">View All</a>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Meal Type</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Tracking ID</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentOrdersTable">
+                        <!-- Rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="dash-grid" style="margin-top:32px; grid-template-columns: 2fr 1fr;">
+                 <div class="dash-card">
+                    <h3>Track Live Order 🚚</h3>
+                    <div style="margin-top:20px; display:flex; gap:12px;">
+                        <input type="text" id="trackInput" placeholder="Enter Tracking ID (e.g. ST-XXXX)" style="flex-grow:1; padding:12px; border-radius:12px; border:1px solid var(--border-color); outline:none;">
+                        <button onclick="handleTrack()" style="padding:12px 24px; border-radius:12px; border:none; background:var(--accent-primary); color:white; font-weight:600; cursor:pointer;">Track</button>
+                    </div>
+                    <div id="trackResult" class="track-result" style="margin-top:20px; padding:20px; background:var(--bg-color); border-radius:12px; display:none;">
+                        <!-- Results -->
+                    </div>
+                 </div>
+                 <div class="dash-card" style="background:white;">
+                    <h3>Quick Help</h3>
+                    <p style="font-size:13px; color:var(--text-muted); margin-top:10px;">Need help with your order? Contact our vendors directly.</p>
+                    <button onclick="document.getElementById('supportModal').style.display='flex'" style="width:100%; margin-top:20px; padding:12px; border-radius:12px; border:1px solid var(--accent-primary); background:white; color:var(--accent-primary); font-weight:600; cursor:pointer;">Contact Support</button>
+                 </div>
+            </div>
+        </div>
+        <!-- Address Selection Modal -->
+        <div id="addressModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+            <div style="background:white; padding:24px; border-radius:12px; width:90%; max-width:500px; max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3>Select Delivery Location</h3>
+                    <button onclick="document.getElementById('addressModal').style.display='none'" style="border:none; background:none; cursor:pointer; font-size:20px;">&times;</button>
+                </div>
+                
+                <div id="savedAddressesList" style="margin-bottom:20px;">
+                    <p style="color:var(--text-muted); font-size:14px;">Loading saved addresses...</p>
+                </div>
+
+                <div style="border-top:1px solid #eee; padding-top:16px;">
+                    <h4 style="margin-bottom:8px;">Or Add New Location</h4>
+                    <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">Drag the marker to your exact location</p>
+                    <div id="map" style="height:200px; width:100%; border-radius:8px; margin-bottom:12px; z-index:0;"></div>
+                    <input type="text" id="newAddressText" placeholder="Enter Full Address details..." style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; margin-bottom:12px;">
+                    <button onclick="saveAndUseNewAddress()" style="width:100%; padding:10px; background:var(--accent-primary); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Save & Use Location</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vendor Contact Support Modal -->
+        <div id="supportModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+            <div style="background:white; padding:24px; border-radius:12px; width:90%; max-width:500px; max-height:90vh; overflow-y:auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+                    <h3>Vendor Support Contacts</h3>
+                    <button onclick="document.getElementById('supportModal').style.display='none'" style="border:none; background:none; cursor:pointer; font-size:20px;">&times;</button>
+                </div>
+                <div id="supportVendorList" style="display:flex; flex-direction:column; gap:12px;">
+                    <p style="color:var(--text-muted); font-size:14px;">Loading vendors...</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="../assets/js/dashboard.js"></script>
+    <script>
+        const API = "http://localhost:5000/api/dash";
+        const token = localStorage.getItem("token");
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+        if (!token || !user.id) {
+            window.location.href = "login.html";
+        }
+
+        lucide.createIcons();
+
+        // Welcome Greeting
+        document.getElementById("welcomeText").innerText = `Welcome back, ${user.name || 'User'}! 👋`;
+
+        async function initDashboard() {
+            try {
+                // Fetch stats
+                const res = await fetch(`${API}/stats`, {
+                    headers: { "x-auth-token": token }
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    const { stats } = data;
+                    document.getElementById("statOrders").innerText = stats.totalOrders;
+                    document.getElementById("statSpent").innerText = `₹${stats.totalSpent}`;
+                    
+                    if (stats.subscription) {
+                        document.getElementById("statPlan").innerText = stats.subscription.plan_type;
+                        const endDate = new Date(stats.subscription.end_date);
+                        document.getElementById("statPlanExpiry").innerText = `Ends: ${endDate.toLocaleDateString()}`;
+                        
+                        // Show countdown
+                        const now = new Date();
+                        const diff = endDate - now;
+                        if (diff > 0) {
+                            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                            document.getElementById('subCountdown').style.display = 'block';
+                            document.getElementById('subTimeLeft').innerText = `⏳ ${days}d ${hours}h remaining`;
+                        }
+                    }
+                    
+                    renderRecent(stats.recentOrders);
+                }
+
+                // Fetch notifications
+                const nRes = await fetch(`${API}/notifications`, {
+                    headers: { "x-auth-token": token }
+                });
+                const nData = await nRes.json();
+                if (nData.success) {
+                    const badge = document.getElementById("notifBadge");
+                    const unreadNotifications = nData.notifications.filter(n => !n.is_read);
+                    const unreadCount = unreadNotifications.length;
+                    
+                    badge.innerText = unreadCount;
+                    badge.style.display = unreadCount > 0 ? "block" : "none";
+                    
+                    const notifList = document.getElementById("notifList");
+                    if (unreadCount === 0) {
+                        notifList.innerHTML = '<div style="padding:15px; text-align:center; color:var(--text-sec); font-size:13px;">No new notifications</div>';
+                    } else {
+                        notifList.innerHTML = unreadNotifications.map(n => `
+                            <div style="padding:15px; border-bottom:1px solid var(--border-color); display:flex; gap:12px;">
+                                <div class="unread-dot" style="width:8px; height:8px; border-radius:50%; background:var(--accent-primary); margin-top:4px;"></div>
+                                <div>
+                                    <p style="font-size:13px; font-weight:500;">${n.message}</p>
+                                    <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">${new Date(n.created_at).toLocaleString()}</p>
+                                </div>
+                            </div>
+                        `).join("");
+                    }
+                }
+
+                // Fetch Vendors
+                fetchVendors();
+
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        let allVendors = [];
+
+        function renderVendors(vendorsArray) {
+            const list = document.getElementById('vendorsList');
+            const supportList = document.getElementById('supportVendorList');
+            
+            if (!vendorsArray || vendorsArray.length === 0) {
+                list.innerHTML = '<span style="color:var(--text-muted); font-size:14px;">No vendors found.</span>';
+                if(supportList) supportList.innerHTML = '<span style="color:var(--text-muted); font-size:14px;">No vendor contacts available.</span>';
+                return;
+            }
+            
+            list.innerHTML = vendorsArray.map(v => {
+                const safeName = v.name.replace(/'/g, "\\'");
+                return `
+                <div onclick="selectVendor(${v.id}, '${safeName}')" style="min-width:240px; border-radius:16px; border:1px solid var(--border-color); cursor:pointer; transition:all 0.3s; overflow:hidden; background:white; display:flex; flex-direction:column; flex:0 0 auto;" class="vendor-card" id="vendor-card-${v.id}">
+                    <div style="height:140px; background:url('${v.image_url || '../assets/images/default_vendor.png'}') center/cover no-repeat;">
+                    </div>
+                    <div style="padding:16px; display:flex; flex-direction:column; gap:4px;">
+                        <h4 style="font-size:16px; font-weight:700; color:var(--text-primary);">${v.name}</h4>
+                        <div style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-sec);">
+                            <span style="background:#22C55E; color:white; padding:2px 6px; border-radius:6px; font-weight:bold; font-size:12px; display:inline-flex; align-items:center; gap:2px;">
+                                ${Number(v.average_rating).toFixed(1)} ★
+                            </span>
+                            <span>(${v.rating_count || 0})</span>
+                        </div>
+                        <p style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:4px; margin-top:2px;">
+                            <span style="display:inline-block; width:12px; height:12px; background:currentColor; mask:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22currentColor%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z%22></path><circle cx=%2212%22 cy=%2210%22 r=%223%22></circle></svg>') no-repeat center;"></span>
+                            ${v.address || 'Location unavailable'}
+                        </p>
+                        <p style="font-size:12px; color:var(--accent-primary); font-weight:600; margin-top:8px;">View Menu →</p>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            if(supportList) {
+                supportList.innerHTML = vendorsArray.map(v => `
+                    <div style="padding:12px; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-color);">
+                        <h4 style="margin-bottom:6px;">${v.name}</h4>
+                        <p style="font-size:13px; color:var(--text-sec); margin-bottom:4px;">📞 ${v.phone || 'N/A'}</p>
+                        <p style="font-size:13px; color:var(--text-sec);">✉️ ${v.email || 'N/A'}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function fetchVendors() {
+            try {
+                const res = await fetch(`${API}/vendors`, { headers: { "x-auth-token": token } });
+                const data = await res.json();
+                if (data.success) {
+                    allVendors = data.vendors;
+                    renderVendors(allVendors);
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        let currentVendorId = null;
+
+        async function selectVendor(vendorId, vendorName) {
+            document.querySelectorAll('.vendor-card').forEach(c => c.style.borderColor = 'var(--border-color)');
+            document.getElementById(`vendor-card-${vendorId}`).style.borderColor = 'var(--accent-primary)';
+            
+            currentVendorId = vendorId;
+            document.getElementById('vendorMenuSection').style.display = 'block';
+            document.getElementById('selectedVendorName').innerText = `${vendorName}'s Menu`;
+            document.getElementById('vendorMenuGrid').innerHTML = '<p>Loading...</p>';
+
+            try {
+                const res = await fetch(`${API}/menu/${vendorId}`);
+                const data = await res.json();
+                if (data.success) {
+                    const grid = document.getElementById('vendorMenuGrid');
+                    const activeMenu = data.menu.filter(m => m.is_today_special);
+                    if(activeMenu.length === 0) {
+                        grid.innerHTML = '<p style="color:var(--text-muted); font-size:13px;">No items on menu today.</p>';
+                        return;
+                    }
+                    grid.innerHTML = activeMenu.map(m => `
+                        <div style="padding:16px; border:1px solid var(--border-color); border-radius:12px; background:var(--bg-color);">
+                            <div style="display:flex; justify-content:space-between;">
+                                <h4 style="font-size:15px;">${m.name}</h4>
+                                ${m.is_today_special ? '<span style="font-size:10px; background:#FEF3C7; color:#92400E; padding:4px 8px; border-radius:10px; font-weight:bold;">SPECIAL</span>' : ''}
+                            </div>
+                            <p style="font-size:12px; color:var(--text-muted); margin-top:6px; min-height:36px;">${m.description || ''}</p>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+                                <span style="font-weight:700; font-size:16px;">₹${m.price}</span>
+                                <button onclick="orderItem(${vendorId}, '${m.name.replace(/'/g, "\\'") }', ${m.price})" style="padding:6px 16px; border-radius:8px; background:var(--accent-primary); color:white; border:none; cursor:pointer; font-size:12px; font-weight:600;">Order</button>
+                            </div>
+                        </div>
+                    `).join("");
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        async function promptRateVendor() {
+            if (!currentVendorId) return;
+            const ratingStr = prompt("Rate vendor (1-5):");
+            if (!ratingStr) return;
+            const rating = parseInt(ratingStr);
+            if (isNaN(rating) || rating < 1 || rating > 5) {
+                alert("Please enter a valid number between 1 and 5.");
+                return;
+            }
+            
+            const feedback = prompt("Optional feedback for your rating:");
+            
+            try {
+                const res = await fetch(`${API}/vendor-rating`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "x-auth-token": token },
+                    body: JSON.stringify({ vendor_id: currentVendorId, rating, feedback })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert("Thank you for your rating! ⭐");
+                } else {
+                    alert(data.message || "Failed to submit rating.");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Server error.");
+            }
+        }
+
+        // ============================
+        // RAZORPAY PAYMENT HELPER
+        // ============================
+        async function initiatePayment(amount, type, metadata, onSuccess) {
+            try {
+                // 1. Create Razorpay order
+                const orderRes = await fetch('http://localhost:5000/api/payment/create-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                    body: JSON.stringify({ amount, type, metadata })
+                });
+                const orderData = await orderRes.json();
+                if (!orderData.success) {
+                    alert(orderData.message || 'Failed to create payment order');
+                    return;
+                }
+
+                // 2. Open Razorpay Checkout
+                const options = {
+                    key: 'rzp_test_SiByB6qNbAHln6',
+                    amount: orderData.order.amount,
+                    currency: 'INR',
+                    name: 'Smart Tiffin',
+                    description: type === 'subscription' ? `${metadata.plan_type} (${metadata.plan_duration}) Subscription` : `Tiffin: ${metadata.meal_type}`,
+                    order_id: orderData.order.id,
+                    prefill: {
+                        name: user.name || '',
+                        email: user.email || '',
+                        contact: user.phone || ''
+                    },
+                    theme: { color: '#E61C23' },
+                    handler: async function(response) {
+                        // 3. Verify payment on backend
+                        try {
+                            const verifyRes = await fetch('http://localhost:5000/api/payment/verify', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                                body: JSON.stringify({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                    type: type,
+                                    metadata: metadata
+                                })
+                            });
+                            const verifyData = await verifyRes.json();
+                            if (verifyData.success) {
+                                onSuccess(verifyData);
+                            } else {
+                                alert('Payment verification failed: ' + verifyData.message);
+                            }
+                        } catch(err) {
+                            console.error(err);
+                            alert('Payment verification error.');
+                        }
+                    },
+                    modal: {
+                        ondismiss: function() {
+                            alert('Payment cancelled.');
+                        }
+                    }
+                };
+
+                const rzp = new Razorpay(options);
+                rzp.open();
+            } catch (err) {
+                console.error(err);
+                alert('Payment initiation failed.');
+            }
+        }
+
+        // ============================
+        // LOCATION & ORDERING
+        // ============================
+        let pendingOrderParams = null;
+        let map, marker;
+        let mapInitialized = false;
+
+        function openAddressModal(vendorId, meal_type, price) {
+            pendingOrderParams = { vendorId, meal_type, price };
+            document.getElementById('addressModal').style.display = 'flex';
+            loadSavedAddresses();
+
+            if (!mapInitialized) {
+                setTimeout(() => {
+                    map = L.map('map').setView([28.6139, 77.2090], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                    marker = L.marker([28.6139, 77.2090], {draggable: true}).addTo(map);
+                    
+                    if (navigator.geolocation) {
+                        navigator.geolocation.getCurrentPosition(pos => {
+                            map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+                            marker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+                        });
+                    }
+                    mapInitialized = true;
+                }, 300);
+            }
+        }
+
+        async function loadSavedAddresses() {
+            try {
+                const res = await fetch(`${API}/user-addresses`, { headers: { 'x-auth-token': token } });
+                const data = await res.json();
+                const container = document.getElementById('savedAddressesList');
+                if (data.success && data.addresses.length > 0) {
+                    container.innerHTML = data.addresses.map(a => `
+                        <div onclick="proceedWithAddress(${a.lat}, ${a.lng}, '${a.address_text.replace(/'/g, "\\'")}')" 
+                             style="padding:12px; border:1px solid var(--border-color); border-radius:8px; margin-bottom:8px; cursor:pointer; background:#F8FAFC;">
+                            <p style="font-weight:600; font-size:14px;">${a.address_text}</p>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">No saved addresses yet.</p>`;
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        async function saveAndUseNewAddress() {
+            const text = document.getElementById('newAddressText').value;
+            if (!text) return alert("Please enter address details");
+            const pos = marker.getLatLng();
+
+            try {
+                const res = await fetch(`${API}/user-address`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                    body: JSON.stringify({ address_text: text, lat: pos.lat, lng: pos.lng })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    proceedWithAddress(pos.lat, pos.lng, text);
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function proceedWithAddress(lat, lng, address) {
+            document.getElementById('addressModal').style.display = 'none';
+            if (pendingOrderParams) {
+                const { vendorId, meal_type, price } = pendingOrderParams;
+                pendingOrderParams = null;
+                executeOrder(vendorId, meal_type, price, { delivery_lat: lat, delivery_lng: lng, delivery_address: address });
+            }
+        }
+
+        async function executeOrder(vendorId, meal_type, price, deliveryDetails) {
+            // Check if user has active subscription with this vendor
+            try {
+                const subRes = await fetch(`http://localhost:5000/api/payment/check-subscription/${vendorId}`, {
+                    headers: { 'x-auth-token': token }
+                });
+                const subData = await subRes.json();
+
+                if (subData.success && subData.hasSubscription) {
+                    if (!confirm(`Order ${meal_type}? (Covered by your ${subData.subscription.plan_type} plan)`)) return;
+                    const res = await fetch(`${API}/order`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+                        body: JSON.stringify({ vendor_id: vendorId, meal_type, quantity: 1, total_price: 0, ...deliveryDetails })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        alert(`Order Placed! 🎉 Tracking: ${data.trackingId}`);
+                        initDashboard();
+                    }
+                    return;
+                }
+            } catch(err) { console.error(err); }
+
+            // No subscription — pay via Razorpay
+            if (!confirm(`Order ${meal_type} for ₹${price}? (Pay via Razorpay)`)) return;
+            initiatePayment(price, 'tiffin_order', {
+                vendor_id: vendorId,
+                meal_type: meal_type,
+                quantity: 1,
+                total_price: price,
+                ...deliveryDetails
+            }, (verifyData) => {
+                alert(`Order Placed! 🎉 Tracking ID: ${verifyData.trackingId}`);
+                initDashboard();
+            });
+        }
+
+        function orderItem(vendorId, meal_type, price) {
+            openAddressModal(vendorId, meal_type, price);
+        }
+
+        function renderRecent(orders) {
+            const tbody = document.getElementById("recentOrdersTable");
+            if (!orders || orders.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:40px; color:var(--text-muted);'>No orders placed yet. Start ordering now!</td></tr>";
+                return;
+            }
+            tbody.innerHTML = orders.map(o => `
+                <tr>
+                    <td style="font-weight:600;">${o.meal_type}</td>
+                    <td>${new Date(o.created_at).toLocaleDateString()}</td>
+                    <td style="font-weight:700;">₹${o.total_price}</td>
+                    <td><span class="status-pill status-${o.status.replace(/ /g, '-')}">${o.status}</span></td>
+                    <td style="font-family:monospace; font-size:12px; color:var(--text-muted);">${o.tracking_id}</td>
+                </tr>
+            `).join("");
+        }
+
+        function toggleNotifications() {
+            const dropdown = document.getElementById("notificationDropdown");
+            dropdown.style.display = dropdown.style.display === "block" ? "none" : "block";
+        }
+
+        window.addEventListener('click', function(e) {
+            const dropdown = document.getElementById("notificationDropdown");
+            const toggleBtn = document.getElementById("notifToggleBtn");
+            if (dropdown && dropdown.style.display === "block") {
+                if (!dropdown.contains(e.target) && (!toggleBtn || !toggleBtn.contains(e.target))) {
+                    dropdown.style.display = "none";
+                }
+            }
+        });
+
+        async function handleTrack() {
+            const id = document.getElementById("trackInput").value;
+            if (!id) return;
+
+            const res = await fetch(`${API}/track/${id}`, {
+                headers: { "x-auth-token": token }
+            });
+            const data = await res.json();
+            const resultDiv = document.getElementById("trackResult");
+            resultDiv.style.display = "block";
+
+            if (data.success) {
+                resultDiv.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:700; color:var(--accent-primary);">${data.order.meal_type}</span>
+                        <span class="status-pill status-${data.order.status.replace(/ /g, '-')}">${data.order.status}</span>
+                    </div>
+                    <p style="font-size:12px; color:var(--text-muted); margin-top:10px;">Tracking ID: ${data.order.tracking_id}</p>
+                    <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">Ordered on: ${new Date(data.order.created_at).toLocaleString()}</p>
+                    <a href="track.html?id=${data.order.tracking_id}" style="display:block; text-align:center; padding:10px; background:var(--accent-primary); color:white; border-radius:8px; text-decoration:none; font-weight:bold; font-size:13px;">🗺️ View Live Map</a>
+                `;
+            } else {
+                resultDiv.innerHTML = `<p style="color:var(--accent-red); font-size:13px;">❌ Track ID not found. Please check and try again.</p>`;
+            }
+        }
+
+        async function handleSearch(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredVendors = allVendors.filter(v => v.name.toLowerCase().includes(searchTerm));
+            renderVendors(filteredVendors);
+        }
+
+        async function markAllNotificationsRead() {
+            try {
+                const res = await fetch(`${API}/mark-notifications-read`, {
+                    method: 'POST',
+                    headers: { 'x-auth-token': token }
+                });
+                const data = await res.json();
+                if(data.success) {
+                    const badge = document.getElementById("notifBadge");
+                    if(badge) {
+                        badge.innerText = '0';
+                        badge.style.display = 'none';
+                    }
+                    const notifList = document.getElementById("notifList");
+                    if(notifList) {
+                        notifList.innerHTML = '<div style="padding:15px; text-align:center; color:var(--text-sec); font-size:13px;">No new notifications</div>';
+                    }
+                    const dots = document.querySelectorAll('.unread-dot');
+                    dots.forEach(d => d.style.display = 'none');
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        // Initialize
+        initDashboard();
+
+    </script>
+
+    <style>
+        .status-pill {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .status-placed { background: #E0F2FE; color: #0369A1; }
+        .status-preparing { background: #FEF3C7; color: #92400E; }
+        .status-delivery { background: #DCFCE7; color: #166534; }
+        .status-delivered { background: #D1FAE5; color: #065F46; }
+        .status-cancelled { background: #FEE2E2; color: #991B1B; }
+    </style>
+</div>
+</body>
+</html>

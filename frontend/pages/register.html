@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .pw-rules { margin: -4px 0 12px; padding: 12px 16px; background: var(--bg-color); border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .pw-rules p { font-size: 11px; font-weight: 700; color: var(--text-sec); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .pw-rules ul { list-style: none; padding: 0; margin: 0; }
+        .pw-rules li { font-size: 12px; color: var(--accent-red); padding: 2px 0; }
+        .pw-rules li.valid { color: var(--accent-green); }
+        .phone-hint { font-size: 11px; color: var(--text-muted); margin: -4px 0 12px; padding-left: 4px; }
+    </style>
+</head>
+<body class="auth-body">
+
+<div class="container">
+    <div class="register-box">
+        <div style="text-align:center; margin-bottom:20px; color:var(--accent-primary);">
+            <i data-lucide="user-plus" style="width:40px; height:40px;"></i>
+        </div>
+        <h2>Create Account</h2>
+
+        <form id="registerForm">
+            <div class="input-group">
+                <input type="text" name="name" id="name" placeholder=" " required>
+                <label>Full Name</label>
+            </div>
+
+            <div class="input-group">
+                <input type="email" name="email" id="email" placeholder=" " required>
+                <label>Email Address</label>
+            </div>
+
+            <div class="input-group">
+                <input type="tel" name="phone" id="phone" placeholder=" " required maxlength="10">
+                <label>Phone Number</label>
+            </div>
+            <p class="phone-hint">Enter your 10-digit mobile number</p>
+
+            <div class="input-group">
+                <input type="password" name="password" id="password" placeholder=" " required>
+                <label>Password</label>
+            </div>
+            
+            <div class="pw-rules" id="pwRules">
+                <p>Password Strength</p>
+                <ul>
+                    <li id="rule-length">At least 8 characters</li>
+                    <li id="rule-upper">1 uppercase letter</li>
+                    <li id="rule-lower">1 lowercase letter</li>
+                    <li id="rule-number">1 number</li>
+                    <li id="rule-special">1 special character</li>
+                </ul>
+            </div>
+
+            <div class="input-group">
+                <select name="role" id="role" required style="padding-top:14px;">
+                    <option value="" disabled selected>Select Your Role</option>
+                    <option value="user">User</option>
+                    <option value="vendor">Vendor</option>
+                </select>
+            </div>
+
+            <button type="submit">Create Account</button>
+            <p style="text-align:center; margin-top:16px; font-size:14px; color:var(--text-sec);">
+                Already have an account? 
+                <a href="login.html" style="color:var(--accent-primary); font-weight:600; text-decoration:none;">Sign in.</a>
+            </p>
+        </form>
+    </div>
+</div>
+
+<script src="../assets/js/register.js"></script>
+<script>lucide.createIcons();</script>
+</body>
+</html>

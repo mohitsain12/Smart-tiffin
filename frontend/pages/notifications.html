@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body><div class="dash-layout" style="display: flex; flex-direction: row; width: 100%;">
+
+    <div class="sidebar">
+        <div class="logo">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Smart Tiffin</span>
+        </div>
+        <nav>
+            <a href="dashboard.html"><i data-lucide="home"></i> Overview</a>
+            <a href="subscriptions.html"><i data-lucide="calendar"></i> Subscriptions</a>
+            <a href="orders.html"><i data-lucide="shopping-bag"></i> My Orders</a>
+            <a href="notifications.html" class="active"><i data-lucide="bell"></i> Notifications</a>
+            <a href="settings.html"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <button onclick="handleLogout()" style="border:none; cursor:pointer;"><i data-lucide="log-out"></i> Signout</button>
+    </div>
+
+    <div class="main-content">
+        <div class="dash-header">
+            <h1>Notifications</h1>
+            <p>Stay updated with your meal progress and account alerts.</p>
+        </div>
+
+        <div class="dash-card">
+            <div id="notificationsList" style="display:flex; flex-direction:column; gap:15px;">
+                <!-- Populated via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="../assets/js/dashboard.js"></script>
+    <script>
+        lucide.createIcons();
+
+        async function loadAllNotifications() {
+            const data = await fetchNotifications();
+            if (data.success) {
+                const list = document.getElementById("notificationsList");
+                if (data.notifications.length === 0) {
+                    list.innerHTML = "<p style='text-align:center; color:var(--text-muted); padding:40px;'>No notifications yet.</p>";
+                    return;
+                }
+                list.innerHTML = data.notifications.map(n => `
+                    <div class="dash-card" style="margin-bottom:0; display:flex; align-items:center; gap:20px;">
+                        <div style="background:var(--accent-glow); padding:10px; border-radius:50%; color:var(--accent-primary);">
+                            <i data-lucide="bell" style="width:20px; height:20px;"></i>
+                        </div>
+                        <div style="flex-grow:1;">
+                            <p style="font-size:14px; color:var(--text-primary);">${n.message}</p>
+                            <small style="color:var(--text-muted);">${new Date(n.created_at).toLocaleString()}</small>
+                        </div>
+                    </div>
+                `).join("");
+                lucide.createIcons(); // Re-run for new icons
+            }
+        }
+
+        loadAllNotifications();
+    </script>
+</div></body></html>

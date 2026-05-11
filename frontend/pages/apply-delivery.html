@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Partner With Us - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+
+<body class="auth-body">
+
+    <div class="container">
+        <div class="register-box">
+            <h2>Become a delivery partner</h2>
+            <p style="text-align:center; padding-bottom:24px;">Submit your details. Admins will review your vehicle and
+                zone preferences.</p>
+
+            <form id="applyDeliveryForm">
+
+                <div class="input-group">
+                    <input type="text" id="riderName" placeholder=" " required>
+                    <label>Full Name</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="email" id="riderEmail" placeholder=" " required>
+                    <label>Email Address</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="riderPhone" placeholder=" " required>
+                    <label>Phone Number</label>
+                </div>
+
+                <div class="input-group">
+                    <select id="vehicleType" required>
+                        <option value="" disabled selected>Vehicle Type</option>
+                        <option value="Bike">Bike</option>
+                        <option value="Scooter">Scooter</option>
+                        <option value="Car">Car</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="vehicleNumber" placeholder=" " required>
+                    <label>Vehicle Number</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="drivingLicense" placeholder=" " required>
+                    <label>Driving License Number</label>
+                </div>
+
+                <button type="submit" style="margin-top:16px;">Request Approval</button>
+                <p style="text-align:center; margin-top:16px;">
+                    <a href="../index.html">Back to Home</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <script src="../assets/js/delivery.js"></script>
+
+</body>
+
+</html>

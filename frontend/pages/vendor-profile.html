@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Profile - Smart Tiffin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <style>
+        .profile-container { max-width: 800px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text-sec); }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 14px; }
+        .btn-save { background: var(--accent-primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    </style>
+</head>
+<body style="background: var(--bg-color); font-family: 'Inter', sans-serif;">
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            Smart Tiffin
+        </div>
+        <nav>
+            <a href="vendor.html">Live Queue</a>
+            <a href="menu-management.html">Menu Management</a>
+            <a href="financials.html">Financials</a>
+            <a href="vendor-profile.html" class="active">Vendor Profile</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:var(--text-sec); text-align:left; font-weight:500; cursor:pointer; padding:12px 16px;">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>Vendor Profile</h1>
+                <p style="color:var(--text-sec);">Manage your public kitchen profile and view customer reviews.</p>
+            </div>
+        </div>
+
+        <div class="profile-container">
+            <!-- Edit Profile Form -->
+            <div class="dash-card">
+                <h3>Edit Profile Information</h3>
+                <p style="font-size:13px; color:var(--text-muted); margin-bottom:20px;">This information will be displayed on the customer dashboard.</p>
+                
+                <div class="form-group">
+                    <label>Kitchen Name</label>
+                    <input type="text" id="profName" placeholder="Enter Kitchen Name">
+                </div>
+                
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" id="profAddress" placeholder="Enter Full Address">
+                </div>
+                
+                <div class="form-group">
+                    <label>Profile Image</label>
+                    <div style="display:flex; align-items:center; gap:16px;">
+                        <img id="profImagePreview" src="../assets/images/default_vendor.png" style="width:64px; height:64px; border-radius:8px; object-fit:cover; border:1px solid var(--border-color);">
+                        <div>
+                            <input type="file" id="profImage" accept="image/jpeg, image/png, image/webp" style="padding:4px; border:none;">
+                            <input type="hidden" id="profImageUrl">
+                            <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">Upload a .jpg, .png, or .webp file.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <button class="btn-save" onclick="saveProfile()">Save Changes</button>
+                <p id="saveMsg" style="font-size:13px; color:green; margin-top:10px; display:none;">Profile saved successfully!</p>
+            </div>
+
+            <!-- Ratings Overview -->
+            <div>
+                <div class="dash-card" style="margin-bottom:24px; text-align:center;">
+                    <h3 style="margin-bottom:10px;">Average Rating</h3>
+                    <h1 style="font-size:48px; color:#F59E0B; margin:0;" id="avgRatingScore">0.0</h1>
+                    <div id="avgStars" style="font-size:24px; color:#F59E0B; margin:10px 0;">⭐⭐⭐⭐☆</div>
+                    <p style="color:var(--text-muted); font-size:14px;" id="totalReviewsText">0 total reviews</p>
+                </div>
+
+                <div class="dash-card">
+                    <h3>Recent Reviews</h3>
+                    <ul id="profRatingsList" style="list-style:none; padding:0; margin-top:16px;">
+                        <!-- populated via js -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    const token = localStorage.getItem("token");
+    let user;
+    try {
+        user = JSON.parse(localStorage.getItem("user"));
+        if (!token || user.role !== 'vendor') window.location.href = 'login.html';
+    } catch(e) { window.location.href = 'login.html'; }
+
+    async function loadProfile() {
+        try {
+            const res = await fetch(`http://localhost:5000/api/dash/vendor-profile`, {
+                headers: { "x-auth-token": token }
+            });
+            const data = await res.json();
+            if(data.success && data.profile) {
+                document.getElementById('profName').value = data.profile.name || '';
+                document.getElementById('profAddress').value = data.profile.address || '';
+                document.getElementById('profImageUrl').value = data.profile.image_url || '';
+                if(data.profile.image_url) document.getElementById('profImagePreview').src = data.profile.image_url;
+                
+                const avg = Number(data.profile.average_rating || 0).toFixed(1);
+                document.getElementById('avgRatingScore').innerText = avg;
+                document.getElementById('avgStars').innerText = '⭐'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
+            }
+        } catch(err) { console.error(err); }
+    }
+
+    async function saveProfile() {
+        const formData = new FormData();
+        formData.append('name', document.getElementById('profName').value);
+        formData.append('address', document.getElementById('profAddress').value);
+        formData.append('image_url', document.getElementById('profImageUrl').value);
+
+        const fileInput = document.getElementById('profImage');
+        if (fileInput.files.length > 0) {
+            formData.append('image_file', fileInput.files[0]);
+        }
+
+        try {
+            const res = await fetch(`http://localhost:5000/api/dash/vendor-profile`, {
+                method: 'POST',
+                headers: { "x-auth-token": token },
+                body: formData
+            });
+            const data = await res.json();
+            if(data.success) {
+                if(data.image_url) {
+                    document.getElementById('profImagePreview').src = data.image_url;
+                    document.getElementById('profImageUrl').value = data.image_url;
+                }
+                const msg = document.getElementById('saveMsg');
+                msg.style.display = 'block';
+                setTimeout(() => msg.style.display='none', 3000);
+            }
+        } catch(err) { console.error(err); }
+    }
+
+    // Preview selected image
+    document.getElementById('profImage').addEventListener('change', function(e) {
+        if(this.files && this.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('profImagePreview').src = e.target.result;
+            }
+            reader.readAsDataURL(this.files[0]);
+        }
+    });
+
+    async function fetchRecentRatings() {
+        try {
+            const res = await fetch(`http://localhost:5000/api/dash/vendor-ratings/${user.id}`);
+            const data = await res.json();
+            
+            const ratingsList = document.getElementById('profRatingsList');
+            if(data.success && data.ratings && data.ratings.length > 0) {
+                document.getElementById('totalReviewsText').innerText = `${data.ratings.length} recent reviews`;
+                ratingsList.innerHTML = data.ratings.map(r => {
+                    const stars = '⭐'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+                    return `
+                        <li style="padding:12px 0; border-bottom:1px solid var(--border-color);">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                                <span style="font-weight:600;">${r.user_name}</span>
+                                <div>
+                                    <span>${stars}</span>
+                                    <button onclick="deleteRating(${r.id})" style="background:none; border:none; color:var(--accent-red); cursor:pointer; font-size:12px; margin-left:8px;" title="Remove this rating">🗑️</button>
+                                </div>
+                            </div>
+                            <p style="font-size:13px; color:var(--text-sec); margin-top:4px;">${r.feedback ? `"${r.feedback}"` : ''}</p>
+                            <p style="font-size:11px; color:var(--text-muted); margin-top:6px;">${new Date(r.created_at).toLocaleDateString()}</p>
+                        </li>
+                    `;
+                }).join("");
+            } else {
+                ratingsList.innerHTML = '<li style="color:var(--text-sec); padding:12px 0;">No ratings yet.</li>';
+            }
+        } catch(err) { console.error(err); }
+    }
+
+    async function deleteRating(ratingId) {
+        if(!confirm("Are you sure you want to remove this rating from your profile?")) return;
+        try {
+            const res = await fetch(`http://localhost:5000/api/dash/vendor-rating/${ratingId}`, {
+                method: 'DELETE',
+                headers: { "x-auth-token": token }
+            });
+            const data = await res.json();
+            if(data.success) {
+                fetchRecentRatings();
+                loadProfile(); // refresh avg
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    function logout() {
+        localStorage.clear();
+        window.location.href = 'login.html';
+    }
+
+    loadProfile();
+    fetchRecentRatings();
+</script>
+</body>
+</html>

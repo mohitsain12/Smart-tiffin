@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin HQ - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+            Admin HQ
+        </div>
+        <nav>
+            <a href="admin.html" class="active">Overview Stats</a>
+            <a href="user-database.html">User Database</a>
+            <a href="fleet.html">Fleet / Partners</a>
+            <a href="payouts.html">Payouts</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:#FF3B30; text-align:left; font-weight:600; cursor:pointer; padding:12px 16px;">System Logout</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>Business Overview</h1>
+                <p style="color:var(--text-sec);">High level metrics and system health monitoring.</p>
+            </div>
+            <div>
+                <span class="badge active" style="font-size:14px; padding:8px 16px;">System Healthy & Online</span>
+            </div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="dash-card" style="text-align:center;">
+                <h3 style="margin-bottom:8px;">Total Active Users</h3>
+                <h2 id="statUsers" style="font-size:42px; color:var(--text-primary);">0</h2>
+                <p style="color:var(--text-sec); font-size:13px;">+12% from last month</p>
+            </div>
+            
+            <div class="dash-card" style="text-align:center;">
+                <h3 style="margin-bottom:8px;">Registered Vendors</h3>
+                <h2 id="statVendors" style="font-size:42px; color:var(--accent-blue);">0</h2>
+                <p style="color:var(--text-sec); font-size:13px;">Onboarded active kitchens</p>
+            </div>
+
+            <div class="dash-card" style="text-align:center;">
+                <h3 style="margin-bottom:8px;">Delivery Partners</h3>
+                <h2 id="statPartners" style="font-size:42px; color:var(--text-primary);">0</h2>
+                <p style="color:var(--text-sec); font-size:13px;">Active fleet members</p>
+            </div>
+        </div>
+
+        <div class="dash-grid">
+            
+            <!-- Vendor Network Table -->
+            <div class="dash-card" style="grid-column: span 1;">
+                <h3>Active Vendors Snapshot</h3>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Kitchen Name</th>
+                                <th>Rating</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminVendorTable">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Delivery Fleet Table -->
+            <div class="dash-card" style="grid-column: span 1;">
+                <h3>Registered Delivery Fleet</h3>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Partner Name</th>
+                                <th>Vehicle</th>
+                                <th>Current Zone</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminFleetTable">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+</div>
+
+<script src="../assets/js/admin.js"></script>
+</body>
+</html>

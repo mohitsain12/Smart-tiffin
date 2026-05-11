@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Order Tracking - Smart Tiffin</title>
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background: var(--bg-color);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .track-container {
+      max-width: 800px;
+      margin: 40px auto;
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+    }
+    .track-header {
+      padding: 24px;
+      background: var(--gradient-main);
+      color: white;
+    }
+    .track-info {
+      padding: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .status-badge {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      background: #DCFCE7;
+      color: #166534;
+    }
+    #map {
+      height: 450px;
+      width: 100%;
+    }
+    .eta-box {
+      background: #F8FAFC;
+      padding: 16px;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid #E2E8F0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="track-container">
+    <div class="track-header">
+      <h2 style="margin:0 0 8px 0;">Live Tracking</h2>
+      <p style="margin:0; opacity:0.9;" id="trackingIdDisplay">Order ID: Loading...</p>
+    </div>
+
+    <div class="track-info">
+      <div>
+        <h3 id="mealType">Loading Meal...</h3>
+        <p style="color:var(--text-sec); margin-top:4px;" id="orderStatus">Status: Fetching...</p>
+      </div>
+      <div class="eta-box">
+        <h4 style="color:var(--accent-primary); margin-bottom:4px; font-size:18px;" id="etaDisplay">-- mins</h4>
+        <span style="font-size:12px; color:var(--text-muted);">Estimated Arrival</span>
+      </div>
+    </div>
+
+    <!-- The Map -->
+    <div id="map"></div>
+    
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const API = "http://localhost:5000/api/dash";
+    const token = localStorage.getItem("token");
+
+    // Get Tracking ID from URL (e.g. track.html?id=ST-12345)
+    const urlParams = new URLSearchParams(window.location.search);
+    let trackingId = urlParams.get('id') || 'ST-DEMO'; 
+
+    document.getElementById('trackingIdDisplay').innerText = `Order ID: ${trackingId}`;
+
+    // Initialize Map
+    let map = L.map('map').setView([28.6139, 77.2090], 13); // Default to Delhi
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Custom Icons
+    const vendorIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3081/3081986.png', iconSize: [35, 35] });
+    const userIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3177/3177440.png', iconSize: [35, 35] });
+    const riderIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/2952/2952402.png', iconSize: [40, 40] });
+
+    let vendorMarker, userMarker, riderMarker, polyline;
+
+    // Fetch and Update Map
+    async function updateTracking() {
+      try {
+        const res = await fetch(`${API}/track/live/${trackingId}`, {
+          headers: { "x-auth-token": token }
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          const { status, meal_type, location, distance, eta } = data.trackingData;
+
+          // Update UI
+          document.getElementById('mealType').innerText = meal_type;
+          document.getElementById('orderStatus').innerText = `Status: ${status}`;
+          document.getElementById('etaDisplay').innerText = `${eta} mins`;
+
+          const { customer, vendor, rider } = location;
+
+          // 1. Draw Vendor & Customer
+          if (!vendorMarker) {
+             vendorMarker = L.marker([vendor.lat, vendor.lng], { icon: vendorIcon }).addTo(map).bindPopup("Vendor Kitchen");
+          }
+          if (!userMarker) {
+             userMarker = L.marker([customer.lat, customer.lng], { icon: userIcon }).addTo(map).bindPopup("Delivery Location");
+          }
+
+          // 2. Draw Rider
+          if (!riderMarker) {
+             riderMarker = L.marker([rider.lat, rider.lng], { icon: riderIcon }).addTo(map).bindPopup("Delivery Partner");
+          } else {
+             riderMarker.setLatLng([rider.lat, rider.lng]);
+          }
+
+          // 3. Draw Route (Simple Polyline for demo)
+          if (polyline) map.removeLayer(polyline);
+          polyline = L.polyline([
+             [rider.lat, rider.lng],
+             [customer.lat, customer.lng]
+          ], { color: 'var(--accent-primary)', weight: 4, dashArray: '5, 10' }).addTo(map);
+
+          // Auto-adjust zoom to fit all markers
+          const group = new L.featureGroup([vendorMarker, userMarker, riderMarker]);
+          map.fitBounds(group.getBounds(), { padding: [50, 50] });
+
+        }
+      } catch (err) {
+        console.error("Tracking Error:", err);
+      }
+    }
+
+    // Initial fetch
+    updateTracking();
+
+    // Poll every 5 seconds for live updates
+    setInterval(updateTracking, 5000);
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order History - Smart Tiffin</title>
+    <link rel="stylesheet" href="../assets/css/main.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body><div class="dash-layout" style="display: flex; flex-direction: row; width: 100%;">
+
+    <div class="sidebar">
+        <div class="logo">
+            <i data-lucide="layout-dashboard"></i>
+            <span>Smart Tiffin</span>
+        </div>
+        <nav>
+            <a href="dashboard.html"><i data-lucide="home"></i> Overview</a>
+            <a href="subscriptions.html"><i data-lucide="calendar"></i> Subscriptions</a>
+            <a href="orders.html" class="active"><i data-lucide="shopping-bag"></i> My Orders</a>
+            <a href="notifications.html"><i data-lucide="bell"></i> Notifications</a>
+            <a href="settings.html"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <button onclick="handleLogout()" style="border:none; cursor:pointer;"><i data-lucide="log-out"></i> Signout</button>
+    </div>
+
+    <div class="main-content">
+        <div class="dash-header">
+            <h1>Order History</h1>
+            <p>View and manage all your past meal orders.</p>
+        </div>
+
+        <div class="dash-card">
+            <div id="fullHistory" class="dash-grid">
+                <!-- Orders will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:5000/api/dash";
+        const token = localStorage.getItem("token");
+
+        lucide.createIcons();
+
+        async function loadFullHistory() {
+            const res = await fetch(`${API_BASE}/orders`, {
+                headers: { "x-auth-token": token }
+            });
+            const data = await res.json();
+            if (data.success) {
+                const container = document.getElementById("fullHistory");
+                container.innerHTML = data.orders.map(o => `
+                    <div class="dash-card">
+                        <div style="display:flex; justify-content:space-between;">
+                            <h4>${o.meal_type}</h4>
+                            <span class="status-pill status-${o.status.replace(/ /g, '-')}">${o.status}</span>
+                        </div>
+                        <p style="font-size:12px; margin: 10px 0;">ID: ${o.tracking_id}</p>
+                        <p style="font-weight:bold;">₹${o.total_price}</p>
+                        <small style="color:var(--text-muted)">${new Date(o.created_at).toLocaleString()}</small>
+                    </div>
+                `).join("");
+            }
+        }
+
+        function handleLogout() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        loadFullHistory();
+    </script>
+
+    <style>
+        .status-pill {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .status-placed { background: #E0F2FE; color: #0369A1; }
+        .status-preparing { background: #FEF3C7; color: #92400E; }
+        .status-delivery { background: #DCFCE7; color: #166534; }
+        .status-delivered { background: #D1FAE5; color: #065F46; }
+    </style>
+</div></body></html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="logo"><a href="../index.html">Smart Tiffin</a></div>
+    <nav>
+      <a href="../index.html">Home</a>
+      <a href="services.html">Services</a>
+      <a href="contact.html" class="active">Contact Us</a>
+    </nav>
+  </aside>
+  <main class="main-content">
+    <div class="dash-header">
+      <h1>Contact Admin – Vendor On‑Boarding</h1>
+      <p style="color:var(--text-sec);">Use the form below to request that your kitchen be displayed on the portal.</p>
+    </div>
+    <section class="dash-card">
+      <h3>Vendor Request Form</h3>
+      <form id="contactForm">
+        <div class="input-group">
+          <input type="text" id="vendorName" required placeholder=" ">
+          <label>Kitchen Name</label>
+        </div>
+        <div class="input-group">
+          <input type="email" id="vendorEmail" required placeholder=" ">
+          <label>Contact Email</label>
+        </div>
+        <div class="input-group">
+          <textarea id="vendorMessage" rows="4" required placeholder=" "></textarea>
+          <label>Message (brief description of your services)</label>
+        </div>
+        <button type="submit" style="margin-top:16px; padding:10px 20px; border-radius:8px; background:var(--accent-blue); color:white; border:none; cursor:pointer;">Send Request</button>
+      </form>
+    </section>
+    <section class="dash-card" style="margin-top:24px;">
+      <h3>What Happens Next?</h3>
+      <p>After you submit the request, the admin will review the information and, if approved, your kitchen will appear in the <a href="services.html">Services</a> page under "Nearby Vendors". No personal data is exposed to other users – only the kitchen name, rating and distance are shown.</p>
+    </section>
+  </main>
+</div>
+<script src="../assets/js/contact.js"></script>
+</body>
+</html>

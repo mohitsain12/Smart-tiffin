@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fleet - Admin HQ</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+
+<div class="dash-layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+            Admin HQ
+        </div>
+        <nav>
+            <a href="admin.html">Overview Stats</a>
+            <a href="user-database.html">User Database</a>
+            <a href="fleet.html" class="active">Fleet / Partners</a>
+            <a href="payouts.html">Payouts</a>
+        </nav>
+        <button onclick="logout()" style="background:transparent; border:none; color:#FF3B30; text-align:left; font-weight:600; cursor:pointer; padding:12px 16px;">System Logout</button>
+    </aside>
+
+    <main class="main-content">
+        <div class="dash-header">
+            <div>
+                <h1>Fleet Management</h1>
+                <p style="color:var(--text-sec);">Track delivery partners.</p>
+            </div>
+        </div>
+        <div class="dash-grid">
+            <div class="dash-card" style="grid-column: span 3;">
+                <h3>Pending Delivery Applications</h3>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Applicant Name</th>
+                                <th>Email & Phone</th>
+                                <th>Vehicle Info</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminApplicationsTable">
+                            <tr><td colspan="4" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="dash-card" style="grid-column: span 3;">
+                <h3>Active Fleet Partners</h3>
+                <div style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Partner Name</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminFleetTable">
+                            <tr><td colspan="3" style="text-align:center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../assets/js/admin.js"></script>
+</body>
+</html>

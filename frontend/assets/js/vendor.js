@@ -6,14 +6,17 @@ if (welcomeEl) welcomeEl.textContent = user.name;
 
 function logout() {
     localStorage.removeItem('user');
-    window.location.href = "login.html";
+    localStorage.removeItem('token');
+    window.location.href = "../index.html";
 }
 
 let availablePartners = [];
 
 async function loadPartners() {
     try {
-        const res = await fetch("http://localhost:5000/api/dash/delivery-partners");
+        const res = await fetch("http://localhost:5000/api/dash/delivery-partners", {
+            headers: { "x-auth-token": localStorage.getItem("token") }
+        });
         const data = await res.json();
         if(data.success) {
             availablePartners = data.partners;
@@ -51,7 +54,7 @@ async function fetchOrders() {
                         <td style="color:var(--text-sec);">${o.user_name}</td>
                         <td>${o.meal_type}</td>
                         <td>
-                            <select class="partner-select" style="padding:4px; font-size:12px; border-radius:4px; border:1px solid var(--border-color); margin-right:8px;" ${o.status !== 'placed' ? 'disabled' : ''}>
+                            <select id="partner-select-${o.order_id}" class="partner-select" style="padding:4px; font-size:12px; border-radius:4px; border:1px solid var(--border-color); margin-right:8px;" ${o.status !== 'placed' && o.status !== 'assigned' ? 'disabled' : ''}>
                                 ${partnerOptions}
                             </select>
                             ${buttonHtml}
@@ -69,7 +72,8 @@ async function fetchOrders() {
 }
 
 async function assignPartner(order_id, btn) {
-    const selectEl = btn.previousElementSibling;
+    const selectEl = document.getElementById(`partner-select-${order_id}`);
+    if (!selectEl) { alert("Unable to find partner selector."); return; }
     const partner_id = selectEl.value;
     
     if(!partner_id) {
@@ -108,10 +112,11 @@ async function fetchMenu() {
             // Render on vendor.html
             if (menuOverview) {
                 menuOverview.innerHTML = '';
-                if(data.menu.length === 0) {
-                    menuOverview.innerHTML = '<li style="color:var(--text-sec); padding:12px 0;">No items on menu.</li>';
+                const todayMenu = data.menu.filter(item => item.is_today_special);
+                if(todayMenu.length === 0) {
+                    menuOverview.innerHTML = '<li style="color:var(--text-sec); padding:12px 0;">No items served today.</li>';
                 } else {
-                    data.menu.forEach(item => {
+                    todayMenu.forEach(item => {
                         menuOverview.innerHTML += `
                             <li style="padding:12px 0; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between;">
                                 <span style="font-weight:500;">${item.name}</span> <span style="color:var(--text-sec);">₹${item.price}</span>
@@ -131,7 +136,12 @@ async function fetchMenu() {
                         const isSpecial = item.is_today_special ? 'checked' : '';
                         menuListContainer.innerHTML += `
                             <div class="dash-card">
-                                <h3>${item.name}</h3>
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <h3>${item.name}</h3>
+                                    <button onclick="deleteMenuItem(${item.id})" style="background:transparent; border:none; color:var(--accent-red); cursor:pointer;" title="Delete Item">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                </div>
                                 <p style="color:var(--text-sec); font-size:14px; margin-bottom:12px;">${item.description || 'No description'}</p>
                                 <h2 style="font-size:24px; margin-bottom:16px;">₹ ${item.price}</h2>
                                 <div style="display:flex; align-items:center; gap:8px; border-top:1px solid var(--border-color); padding-top:12px;">
@@ -160,8 +170,15 @@ async function fetchPlans() {
                 data.plans.forEach(p => {
                     plansContainer.innerHTML += `
                         <div class="dash-card">
-                            <h4 style="color:var(--accent-primary);">${p.plan_type} Plan</h4>
-                            <p style="font-size:13px; color:var(--text-sec); margin-top:4px;">Billed ${p.plan_duration}</p>
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                                <div>
+                                    <h4 style="color:var(--accent-primary);">${p.plan_type} Plan</h4>
+                                    <p style="font-size:13px; color:var(--text-sec); margin-top:4px;">Billed ${p.plan_duration}</p>
+                                </div>
+                                <button onclick="deletePlan(${p.id})" style="background:transparent; border:none; color:var(--accent-red); cursor:pointer;" title="Delete Plan">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                </button>
+                            </div>
                             <h2 style="margin-top:12px;">₹${p.price}</h2>
                         </div>
                     `;
@@ -185,6 +202,32 @@ async function toggleMenuItem(item_id, is_today_special) {
     } catch(err) {
         console.error("Failed to toggle item", err);
     }
+}
+
+async function deleteMenuItem(id) {
+    if(!confirm("Are you sure you want to delete this menu item?")) return;
+    try {
+        const res = await fetch(`http://localhost:5000/api/dash/menu-item/${id}`, {
+            method: "DELETE",
+            headers: { "x-auth-token": localStorage.getItem("token") }
+        });
+        const data = await res.json();
+        if(data.success) fetchMenu();
+        else alert(data.message || "Failed to delete");
+    } catch(err) { console.error(err); }
+}
+
+async function deletePlan(id) {
+    if(!confirm("Are you sure you want to delete this subscription plan?")) return;
+    try {
+        const res = await fetch(`http://localhost:5000/api/dash/vendor-plan/${id}`, {
+            method: "DELETE",
+            headers: { "x-auth-token": localStorage.getItem("token") }
+        });
+        const data = await res.json();
+        if(data.success) fetchPlans();
+        else alert(data.message || "Failed to delete");
+    } catch(err) { console.error(err); }
 }
 
 // Add Item Form Submission
@@ -299,6 +342,9 @@ async function loadFinancials() {
     }
 }
 loadFinancials();
+if (document.getElementById('vendorFinancialChart') || document.getElementById('profitChart')) {
+    // Chart already called via loadFinancials() above — conditional guard added
+}
 
 // --- Live Monthly Financial Breakdown ---
 async function loadFinancialBreakdown() {

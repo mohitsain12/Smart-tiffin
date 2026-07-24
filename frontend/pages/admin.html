@@ -5,100 +5,565 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin HQ - Smart Tiffin</title>
   <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* ─── Admin-specific overrides ─── */
+    .sidebar nav a { display: flex; align-items: center; gap: 10px; }
+    .sidebar nav a i { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* Tab System */
+    .admin-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-color);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      width: max-content;
+      margin-bottom: 28px;
+    }
+    .admin-tab {
+      padding: 10px 20px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-sec);
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+    .admin-tab i { width: 16px; height: 16px; }
+    .admin-tab.active {
+      background: var(--accent-glow);
+      color: var(--accent-primary);
+      font-weight: 600;
+    }
+    .admin-tab:hover:not(.active) { color: var(--text-primary); background: rgba(0,0,0,0.02); }
+
+    /* Tab Panels */
+    .tab-panel { display: none; animation: fadeUp 0.4s ease-out; }
+    .tab-panel.active { display: block; }
+
+    /* Stat Cards Row */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-soft);
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--gradient-main);
+      opacity: 0;
+      transition: var(--transition);
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .stat-card:hover::before { opacity: 1; }
+    .stat-card .stat-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .stat-card .stat-icon i { width: 20px; height: 20px; }
+    .stat-card .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+    .stat-card .stat-label {
+      font-size: 12px;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    /* Tables */
+    .admin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .admin-table thead th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      border-bottom: 2px solid var(--border-color);
+      background: #fafafa;
+    }
+    .admin-table tbody tr {
+      border-bottom: 1px solid var(--border-color);
+      transition: var(--transition);
+    }
+    .admin-table tbody tr:hover {
+      background: rgba(230, 28, 35, 0.02);
+    }
+    .admin-table tbody td {
+      padding: 14px 16px;
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    .admin-table .cell-meta {
+      font-size: 12px;
+      color: var(--text-sec);
+      margin-top: 2px;
+    }
+
+    /* Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .badge.active, .badge.approved, .badge.delivered {
+      background: #dcfce7; color: #166534;
+    }
+    .badge.pending, .badge.placed, .badge.preparing, .badge.assigned {
+      background: #fef9c3; color: #854d0e;
+    }
+    .badge.rejected, .badge.cancelled {
+      background: #fee2e2; color: #991b1b;
+    }
+    .badge.accepted, .badge.picked-up, .badge.out-for-delivery {
+      background: #dbeafe; color: #1e40af;
+    }
+    .badge.blocked {
+      background: #f1f5f9; color: #64748b;
+    }
+
+    /* Action Buttons */
+    .act-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: var(--transition);
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .act-btn i { width: 13px; height: 13px; }
+    .act-btn.green { background: #dcfce7; color: #166534; }
+    .act-btn.green:hover { background: #bbf7d0; }
+    .act-btn.red { background: #fee2e2; color: #991b1b; }
+    .act-btn.red:hover { background: #fecaca; }
+    .act-btn.blue { background: #dbeafe; color: #1e40af; }
+    .act-btn.blue:hover { background: #bfdbfe; }
+    .act-btn.amber { background: #fef3c7; color: #92400e; }
+    .act-btn.amber:hover { background: #fde68a; }
+
+    /* Toggle Switch (same as rider) */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 22px;
+      vertical-align: middle;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #cbd5e1;
+      transition: .3s;
+      border-radius: 22px;
+    }
+    .toggle-slider:before {
+      position: absolute; content: "";
+      height: 16px; width: 16px;
+      left: 3px; bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+    input:checked + .toggle-slider { background-color: var(--accent-green); }
+    input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+    /* Card sections in panels */
+    .panel-card {
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .panel-card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-card-header h3 {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-primary);
+    }
+    .panel-card-header h3 i { width: 18px; height: 18px; color: var(--accent-primary); }
+    .panel-card-body {
+      overflow-x: auto;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state i { width: 36px; height: 36px; margin-bottom: 12px; opacity: 0.4; }
+    .empty-state p { font-size: 14px; }
+
+    /* Search bar */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      max-width: 300px;
+    }
+    .search-bar i { width: 16px; height: 16px; color: var(--text-muted); flex-shrink: 0; }
+    .search-bar input {
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text-primary);
+      width: 100%;
+    }
+  </style>
 </head>
 <body>
 
 <div class="dash-layout">
-    <aside class="sidebar">
-        <div class="logo">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
-            Admin HQ
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
+      Admin HQ
+    </div>
+    <nav>
+      <a href="#" class="active" data-tab="overview"><i data-lucide="layout-dashboard"></i> Overview</a>
+      <a href="#" data-tab="users"><i data-lucide="users"></i> Customers</a>
+      <a href="#" data-tab="vendors"><i data-lucide="store"></i> Vendors</a>
+      <a href="#" data-tab="fleet"><i data-lucide="bike"></i> Riders & Fleet</a>
+      <a href="#" data-tab="orders"><i data-lucide="package"></i> All Orders</a>
+    </nav>
+    <button onclick="logout()" style="background:transparent; border:none; color:#FF3B30; text-align:left; font-weight:600; cursor:pointer; padding:12px 16px; display:flex; align-items:center; gap:10px; font-family:inherit;">
+      <i data-lucide="log-out" style="width:18px; height:18px;"></i> Sign Out
+    </button>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- ═══════════════════════════════ -->
+    <!-- OVERVIEW TAB                    -->
+    <!-- ═══════════════════════════════ -->
+    <div class="tab-panel active" id="panel-overview">
+      <div class="dash-header">
+        <div>
+          <h1>Business Overview</h1>
+          <p style="color:var(--text-sec);">Platform health and high-level system metrics.</p>
         </div>
-        <nav>
-            <a href="admin.html" class="active">Overview Stats</a>
-            <a href="user-database.html">User Database</a>
-            <a href="fleet.html">Fleet / Partners</a>
-            <a href="payouts.html">Payouts</a>
-        </nav>
-        <button onclick="logout()" style="background:transparent; border:none; color:#FF3B30; text-align:left; font-weight:600; cursor:pointer; padding:12px 16px;">System Logout</button>
-    </aside>
+        <span class="badge active" style="font-size:12px; padding:8px 16px;">
+          <i data-lucide="activity" style="width:14px; height:14px;"></i> System Online
+        </span>
+      </div>
 
-    <main class="main-content">
-        <div class="dash-header">
-            <div>
-                <h1>Business Overview</h1>
-                <p style="color:var(--text-sec);">High level metrics and system health monitoring.</p>
-            </div>
-            <div>
-                <span class="badge active" style="font-size:14px; padding:8px 16px;">System Healthy & Online</span>
-            </div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(99,102,241,0.1); color:#6366f1;">
+            <i data-lucide="users"></i>
+          </div>
+          <div class="stat-value" id="statUsers">0</div>
+          <div class="stat-label">Customers</div>
         </div>
-
-        <div class="dash-grid">
-            <div class="dash-card" style="text-align:center;">
-                <h3 style="margin-bottom:8px;">Total Active Users</h3>
-                <h2 id="statUsers" style="font-size:42px; color:var(--text-primary);">0</h2>
-                <p style="color:var(--text-sec); font-size:13px;">+12% from last month</p>
-            </div>
-            
-            <div class="dash-card" style="text-align:center;">
-                <h3 style="margin-bottom:8px;">Registered Vendors</h3>
-                <h2 id="statVendors" style="font-size:42px; color:var(--accent-blue);">0</h2>
-                <p style="color:var(--text-sec); font-size:13px;">Onboarded active kitchens</p>
-            </div>
-
-            <div class="dash-card" style="text-align:center;">
-                <h3 style="margin-bottom:8px;">Delivery Partners</h3>
-                <h2 id="statPartners" style="font-size:42px; color:var(--text-primary);">0</h2>
-                <p style="color:var(--text-sec); font-size:13px;">Active fleet members</p>
-            </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(234,88,12,0.1); color:#ea580c;">
+            <i data-lucide="store"></i>
+          </div>
+          <div class="stat-value" id="statVendors">0</div>
+          <div class="stat-label">Vendors</div>
         </div>
-
-        <div class="dash-grid">
-            
-            <!-- Vendor Network Table -->
-            <div class="dash-card" style="grid-column: span 1;">
-                <h3>Active Vendors Snapshot</h3>
-                <div style="overflow-x:auto;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Kitchen Name</th>
-                                <th>Rating</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminVendorTable">
-                            <!-- Populated via JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Delivery Fleet Table -->
-            <div class="dash-card" style="grid-column: span 1;">
-                <h3>Registered Delivery Fleet</h3>
-                <div style="overflow-x:auto;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Partner Name</th>
-                                <th>Vehicle</th>
-                                <th>Current Zone</th>
-                            </tr>
-                        </thead>
-                        <tbody id="adminFleetTable">
-                            <!-- Populated via JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(16,185,129,0.1); color:#10b981;">
+            <i data-lucide="bike"></i>
+          </div>
+          <div class="stat-value" id="statPartners">0</div>
+          <div class="stat-label">Riders</div>
         </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(59,130,246,0.1); color:#3b82f6;">
+            <i data-lucide="package"></i>
+          </div>
+          <div class="stat-value" id="statOrders">0</div>
+          <div class="stat-label">Total Orders</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(230,28,35,0.1); color:var(--accent-primary);">
+            <i data-lucide="indian-rupee"></i>
+          </div>
+          <div class="stat-value" id="statRevenue">₹0</div>
+          <div class="stat-label">Revenue</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(245,158,11,0.1); color:#f59e0b;">
+            <i data-lucide="clock"></i>
+          </div>
+          <div class="stat-value" id="statPending">0</div>
+          <div class="stat-label">Pending Apps</div>
+        </div>
+      </div>
 
-    </main>
+      <!-- Quick Vendor Snapshot -->
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h3><i data-lucide="store"></i> Vendor Network Snapshot</h3>
+        </div>
+        <div class="panel-card-body">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Kitchen</th>
+                <th>Contact</th>
+                <th>User Access</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="overviewVendorTable">
+              <tr><td colspan="4" class="empty-state"><p>Loading...</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ -->
+    <!-- CUSTOMERS TAB                   -->
+    <!-- ═══════════════════════════════ -->
+    <div class="tab-panel" id="panel-users">
+      <div class="dash-header">
+        <div>
+          <h1>Registered Customers</h1>
+          <p style="color:var(--text-sec);">All users with the customer role on the platform.</p>
+        </div>
+        <div class="search-bar">
+          <i data-lucide="search"></i>
+          <input type="text" id="searchUsers" placeholder="Search customers..." oninput="filterTable('usersTableBody', this.value)">
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-body">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Joined</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="6" class="empty-state"><p>Loading...</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ -->
+    <!-- VENDORS TAB                     -->
+    <!-- ═══════════════════════════════ -->
+    <div class="tab-panel" id="panel-vendors">
+      <div class="dash-header">
+        <div>
+          <h1>Vendor Management</h1>
+          <p style="color:var(--text-sec);">Control vendor access. Toggle whether a vendor can view customer details.</p>
+        </div>
+        <div class="search-bar">
+          <i data-lucide="search"></i>
+          <input type="text" id="searchVendors" placeholder="Search vendors..." oninput="filterTable('vendorsTableBody', this.value)">
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h3><i data-lucide="shield-check"></i> Vendor Access Control</h3>
+          <span style="font-size:12px; color:var(--text-muted);">Toggle = can this vendor see user data?</span>
+        </div>
+        <div class="panel-card-body">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Kitchen Name</th>
+                <th>Contact</th>
+                <th>Menu Items</th>
+                <th>Orders</th>
+                <th>Rating</th>
+                <th>User Access</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="vendorsTableBody">
+              <tr><td colspan="8" class="empty-state"><p>Loading...</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ -->
+    <!-- FLEET / RIDERS TAB              -->
+    <!-- ═══════════════════════════════ -->
+    <div class="tab-panel" id="panel-fleet">
+      <div class="dash-header">
+        <div>
+          <h1>Fleet & Rider Applications</h1>
+          <p style="color:var(--text-sec);">Approve or reject rider applications and manage active delivery partners.</p>
+        </div>
+      </div>
+
+      <!-- Pending Applications -->
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h3><i data-lucide="file-clock"></i> Pending Delivery Applications</h3>
+          <span class="badge pending" id="pendingCount">0 Pending</span>
+        </div>
+        <div class="panel-card-body">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Contact</th>
+                <th>Vehicle Info</th>
+                <th>License</th>
+                <th>Applied On</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="applicationsTableBody">
+              <tr><td colspan="6" class="empty-state"><p>Loading...</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Active Riders -->
+      <div class="panel-card">
+        <div class="panel-card-header">
+          <h3><i data-lucide="users"></i> Active Riders</h3>
+          <div class="search-bar" style="margin:0;">
+            <i data-lucide="search"></i>
+            <input type="text" id="searchRiders" placeholder="Search riders..." oninput="filterTable('ridersTableBody', this.value)">
+          </div>
+        </div>
+        <div class="panel-card-body">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Rider Name</th>
+                <th>Contact</th>
+                <th>Location</th>
+                <th>Completed</th>
+                <th>Active Now</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ridersTableBody">
+              <tr><td colspan="7" class="empty-state"><p>Loading...</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ -->
+    <!-- ORDERS TAB                      -->
+    <!-- ═══════════════════════════════ -->
+    <div class="tab-panel" id="panel-orders">
+      <div class="dash-header">
+        <div>
+          <h1>All Orders</h1>
+          <p style="color:var(--text-sec);">Complete order history across all users and vendors.</p>
+        </div>
+        <div class="search-bar">
+          <i data-lucide="search"></i>
+          <input type="text" id="searchOrders" placeholder="Search by tracking ID..." oninput="filterTable('ordersTableBody', this.value)">
+        </div>
+      </div>
+      <div class="panel-card">
+        <div class="panel-card-body">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Tracking ID</th>
+                <th>Meal</th>
+                <th>Customer</th>
+                <th>Vendor</th>
+                <th>Rider</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody">
+              <tr><td colspan="8" class="empty-state"><p>Loading...</p></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
 </div>
 
 <script src="../assets/js/admin.js"></script>
+<script>lucide.createIcons();</script>
 </body>
 </html>

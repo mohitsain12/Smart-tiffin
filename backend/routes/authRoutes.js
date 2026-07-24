@@ -12,6 +12,15 @@ const logger = require("../utils/logger");
 // ============================
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+function validateEmail(email) {
+  if (!email) return "Email address is required.";
+  if (!EMAIL_REGEX.test(email)) return "Please enter a valid email address (e.g., name@example.com).";
+  // Check for common typos like double TLDs
+  if (email.toLowerCase().endsWith(".com.com")) return "Invalid email domain (.com.com).";
+  return null;
+}
 
 function validatePassword(pw) {
   if (!pw || pw.length < 8) return "Password must be at least 8 characters.";
@@ -50,6 +59,10 @@ router.post("/send-otp", async (req, res) => {
   if (!name || !email || !password || !role) {
     return res.json({ success: false, message: "All fields required" });
   }
+
+  // Validate email
+  const emailError = validateEmail(email);
+  if (emailError) return res.json({ success: false, message: emailError });
 
   // Validate password strength
   const pwError = validatePassword(password);
@@ -165,11 +178,21 @@ router.post("/login", (req, res) => {
 
     const user = result[0];
 
+    // Guard: rider accounts created via admin approval have NULL password until the
+    // rider completes setup via the emailed link. Give them a clear message.
+    if (!user.password) {
+      return res.json({
+        success: false,
+        message: "Your account is not yet activated. Please check your email for the password setup link."
+      });
+    }
+
     // Compare hashed password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.json({ success: false, message: "Invalid credentials" });
     }
+
 
     // Don't send hashed password to frontend
     delete user.password;
@@ -194,6 +217,10 @@ router.post("/forgot-password", async (req, res) => {
   if (!email) {
     return res.json({ success: false, message: "Email required" });
   }
+
+  // Validate email
+  const emailError = validateEmail(email);
+  if (emailError) return res.json({ success: false, message: emailError });
 
   const sql = `SELECT * FROM users WHERE email=?`;
   db.query(sql, [email], async (err, result) => {
@@ -305,5 +332,111 @@ router.post("/contact-request", (req, res) => {
 });
 
 
+
+// ============================
+// ✅ VERIFY RIDER SETUP TOKEN
+// Called by set-rider-password.html on page load to validate the token
+// and pre-fill the rider's email for display
+// ============================
+router.get("/verify-rider-token", (req, res) => {
+  const { token } = req.query;
+
+  if (!token) {
+    return res.json({ success: false, message: "Token is required" });
+  }
+
+  const sql = `
+    SELECT id, name, email, rider_setup_token_expires
+    FROM users
+    WHERE rider_setup_token = ? AND role = 'rider'
+    LIMIT 1
+  `;
+
+  db.query(sql, [token], (err, results) => {
+    if (err) return res.json({ success: false, message: "Database error" });
+    if (results.length === 0) {
+      return res.json({ success: false, message: "Invalid or already used setup link." });
+    }
+
+    const user = results[0];
+    const now = new Date();
+    const expires = new Date(user.rider_setup_token_expires);
+
+    if (now > expires) {
+      return res.json({ success: false, message: "This setup link has expired. Please contact the admin." });
+    }
+
+    res.json({ success: true, name: user.name, email: user.email });
+  });
+});
+
+
+// ============================
+// ✅ RIDER SET PASSWORD
+// Called when rider submits the set-password form with a valid token
+// ============================
+router.post("/rider-set-password", async (req, res) => {
+  const { token, password } = req.body;
+
+  if (!token || !password) {
+    return res.json({ success: false, message: "Token and password are required" });
+  }
+
+  // Validate password strength
+  const pwError = validatePassword(password);
+  if (pwError) return res.json({ success: false, message: pwError });
+
+  const sql = `
+    SELECT id, email, rider_setup_token_expires
+    FROM users
+    WHERE rider_setup_token = ? AND role = 'rider'
+    LIMIT 1
+  `;
+
+  db.query(sql, [token], async (err, results) => {
+    if (err) return res.json({ success: false, message: "Database error" });
+    if (results.length === 0) {
+      return res.json({ success: false, message: "Invalid or already used setup link." });
+    }
+
+    const user = results[0];
+    const now = new Date();
+    const expires = new Date(user.rider_setup_token_expires);
+
+    if (now > expires) {
+      return res.json({ success: false, message: "This setup link has expired. Please contact the admin." });
+    }
+
+    try {
+      // Hash the new password
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+
+      // Save password and clear token (single-use)
+      const updateSql = `
+        UPDATE users
+        SET password = ?, rider_setup_token = NULL, rider_setup_token_expires = NULL
+        WHERE id = ?
+      `;
+
+      db.query(updateSql, [hashedPassword, user.id], (updErr) => {
+        if (updErr) {
+          logger.error("rider-set-password update error: %O", updErr);
+          return res.json({ success: false, message: "Database error saving password" });
+        }
+
+        logger.info("Rider %s set their password successfully", user.email);
+        res.json({ success: true, message: "Password set successfully! You can now log in." });
+      });
+
+    } catch (hashErr) {
+      logger.error("bcrypt error: %O", hashErr);
+      res.json({ success: false, message: "Server error. Please try again." });
+    }
+  });
+});
+
+
 module.exports = router;
+
 

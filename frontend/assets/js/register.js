@@ -46,6 +46,13 @@ function isPhoneValid(phone) {
   return /^[6-9]\d{9}$/.test(phone.replace(/\s|-/g, ""));
 }
 
+function isEmailValid(email) {
+  const re = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  if (!re.test(email)) return false;
+  if (email.toLowerCase().endsWith(".com.com")) return false;
+  return true;
+}
+
 // ============================
 // Form Submit
 // ============================
@@ -65,6 +72,11 @@ document.getElementById("registerForm").addEventListener("submit", async (e) => 
   // Client-side validation before sending to server
   if (!isPhoneValid(data.phone)) {
     alert("Please enter a valid 10-digit Indian mobile number (starts with 6-9).");
+    return;
+  }
+
+  if (!isEmailValid(data.email)) {
+    alert("Please enter a valid email address. (e.g. user@example.com)");
     return;
   }
 

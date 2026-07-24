@@ -32,15 +32,19 @@ router.post("/create-order", auth, async (req, res) => {
   }
 
   try {
+    const notes = {
+      user_id: req.user.id.toString(),
+      type: type,
+    };
+    // Razorpay notes require all values to be strings
+    if (metadata && typeof metadata === 'object') {
+      Object.entries(metadata).forEach(([k, v]) => { notes[k] = String(v); });
+    }
     const options = {
       amount: Math.round(amount * 100), // Razorpay expects paise
       currency: "INR",
       receipt: `rcpt_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-      notes: {
-        user_id: req.user.id.toString(),
-        type: type,
-        ...metadata,
-      },
+      notes,
     };
 
     const order = await razorpay.orders.create(options);

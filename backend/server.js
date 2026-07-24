@@ -100,10 +100,8 @@ setInterval(() => {
       // Mark expired
       db.query(`UPDATE subscriptions SET status = 'expired' WHERE id = ?`, [sub.id]);
 
-      // Auto-generate renewal invoice
-      let price = 0;
-      if (sub.plan_duration === 'monthly') price = (sub.plan_type === 'student') ? 2500 : 3500;
-      else price = (sub.plan_type === 'student') ? 700 : 900;
+      // Auto-generate renewal invoice using actual stored price
+      const price = Number(sub.price) > 0 ? Number(sub.price) : 0;
 
       const desc = `Renewal: ${sub.plan_duration.toUpperCase()} ${sub.plan_type.toUpperCase()} Subscription (Vendor #${sub.vendor_id})`;
       db.query(`INSERT INTO invoices (user_id, amount, status, description, due_date) VALUES (?, ?, 'unpaid', ?, ?)`,

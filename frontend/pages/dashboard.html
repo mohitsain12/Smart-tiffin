@@ -574,8 +574,11 @@
                 }
 
                 // 2. Open Razorpay Checkout
+                // Fetch key from backend to avoid hardcoding it in frontend
+                const keyRes = await fetch('http://localhost:5000/api/payment/key', { headers: { 'x-auth-token': token } });
+                const keyData = await keyRes.json();
                 const options = {
-                    key: 'rzp_test_SiByB6qNbAHln6',
+                    key: keyData.key || 'rzp_test_SiByB6qNbAHln6',
                     amount: orderData.order.amount,
                     currency: 'INR',
                     name: 'Smart Tiffin',

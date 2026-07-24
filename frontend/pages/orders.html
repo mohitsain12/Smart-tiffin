@@ -65,8 +65,9 @@
         }
 
         function handleLogout() {
-            localStorage.clear();
-            window.location.href = "login.html";
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            window.location.href = "../index.html";
         }
 
         loadFullHistory();
@@ -82,7 +83,12 @@
         }
         .status-placed { background: #E0F2FE; color: #0369A1; }
         .status-preparing { background: #FEF3C7; color: #92400E; }
+        .status-assigned { background: #EDE9FE; color: #5B21B6; }
+        .status-accepted { background: #DBEAFE; color: #1E40AF; }
+        .status-picked-up { background: #DCFCE7; color: #166534; }
+        .status-out-for-delivery { background: #D1FAE5; color: #065F46; }
         .status-delivery { background: #DCFCE7; color: #166534; }
         .status-delivered { background: #D1FAE5; color: #065F46; }
+        .status-cancelled { background: #FEE2E2; color: #991B1B; }
     </style>
 </div></body></html>

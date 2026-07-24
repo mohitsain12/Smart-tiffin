@@ -16,7 +16,7 @@ if ((!DASH_TOKEN || !DASH_USER.id) && !window.location.href.includes("login.html
 
 function handleLogout() {
     localStorage.clear();
-    window.location.href = "login.html";
+    window.location.href = "../index.html";
 }
 
 async function fetchStats() {

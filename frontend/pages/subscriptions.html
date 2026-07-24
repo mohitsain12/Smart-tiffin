@@ -228,8 +228,10 @@
                 const orderData = await orderRes.json();
                 if (!orderData.success) { alert(orderData.message); return; }
 
+                const keyRes = await fetch(`${PAYMENT_API}/key`, { headers: { 'x-auth-token': token } });
+                const keyData = await keyRes.json();
                 const options = {
-                    key: 'rzp_test_SiByB6qNbAHln6',
+                    key: keyData.key || 'rzp_test_SiByB6qNbAHln6',
                     amount: orderData.order.amount,
                     currency: 'INR',
                     name: 'Smart Tiffin',
@@ -321,8 +323,9 @@
         }
 
         function handleLogout() {
-            localStorage.clear();
-            window.location.href = "login.html";
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            window.location.href = "../index.html";
         }
 
         // Init

@@ -3,6 +3,13 @@ document.getElementById("forgotForm").addEventListener("submit", async (e) => {
   
     const email = document.getElementById("forgotEmail").value;
   
+    // Basic email validation
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailRegex.test(email) || email.toLowerCase().endsWith(".com.com")) {
+      alert("Please enter a valid email address.");
+      return;
+    }
+  
     try {
       const res = await fetch("http://localhost:5000/api/forgot-password", {
         method: "POST",

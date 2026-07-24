@@ -205,8 +205,8 @@
     }
 
     function logout() {
-        localStorage.clear();
-        window.location.href = 'login.html';
+        localStorage.removeItem('user');
+        window.location.href = '../index.html';
     }
 
     loadProfile();

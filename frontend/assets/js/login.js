@@ -16,7 +16,7 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
     const result = await res.json();
 
     if (result.success) {
-      alert("Login successful 🎉");
+      console.log("Login successful");
 
       // Save user
       localStorage.setItem("user", JSON.stringify(result.user));
@@ -29,6 +29,9 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
       } 
       else if (role === "vendor") {
         window.location.href = "vendor.html";
+      } 
+      else if (role === "rider") {
+        window.location.href = "rider.html";
       } 
       else {
         window.location.href = "dashboard.html"; // user

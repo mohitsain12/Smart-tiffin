@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rider Sign In - Smart Tiffin</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .rider-login-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-glow);
+      color: var(--accent-primary);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Setup-complete success banner ── */
+    .setup-success-banner {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #e8f9f0;
+      border: 1px solid #a8e6c3;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      animation: slideDown 0.4s ease;
+    }
+    .setup-success-banner.show { display: flex; }
+    .setup-success-banner .check-icon {
+      width: 36px;
+      height: 36px;
+      background: #2d9e5f;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .setup-success-banner p { margin: 0; font-size: 14px; color: #1a6640; line-height: 1.4; }
+    .setup-success-banner strong { display: block; font-size: 15px; margin-bottom: 2px; }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+
+</head>
+<body class="auth-body">
+
+<div class="container">
+  <div class="register-box">
+    <div style="text-align:center;">
+      <span class="rider-login-badge">
+        <i data-lucide="bike" style="width:16px; height:16px;"></i> Delivery Fleet
+      </span>
+    </div>
+    <h2 style="margin-bottom:12px;">Rider Portal</h2>
+    <p style="text-align:center; color:var(--text-sec); font-size:14px; margin-bottom:28px;">
+      Sign in to access your delivery console. Approved rider accounts are generated automatically upon application approval.
+    </p>
+
+    <!-- Success banner shown after password setup -->
+    <div class="setup-success-banner" id="setupSuccessBanner">
+      <div class="check-icon">
+        <i data-lucide="check" style="width:18px;height:18px;"></i>
+      </div>
+      <p>
+        <strong>Password set successfully! 🎉</strong>
+        Sign in below to access your rider dashboard.
+      </p>
+    </div>
+
+    <form id="riderLoginForm">
+      <div class="input-group">
+        <input type="email" id="loginEmail" placeholder=" " required>
+        <label>Rider Email</label>
+      </div>
+
+      <div class="input-group">
+        <input type="password" id="loginPassword" placeholder=" " required>
+        <label>Password</label>
+      </div>
+
+      <button type="submit">Sign In to Dashboard</button>
+
+      <p style="text-align:center; margin-top:20px; font-size:14px; color:var(--text-sec);">
+        Not a partner yet?
+        <a href="apply-delivery.html" style="color:var(--accent-primary); font-weight:600; text-decoration:none;">
+          Apply to Ride
+        </a>
+      </p>
+
+      <p class="forgot" style="text-align:center; margin-top:10px;">
+        <a href="forgot.html" style="font-size:13px; color:var(--text-muted); text-decoration:none;">Forgot Password?</a>
+      </p>
+    </form>
+  </div>
+</div>
+
+<script>
+  lucide.createIcons();
+
+  // Show success banner if redirected from set-rider-password.html
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('setup') === 'complete') {
+    const banner = document.getElementById('setupSuccessBanner');
+    banner.classList.add('show');
+    lucide.createIcons();
+    // Auto-hide after 6 seconds
+    setTimeout(() => {
+      banner.style.transition = 'opacity 0.5s ease';
+      banner.style.opacity = '0';
+      setTimeout(() => banner.classList.remove('show'), 500);
+    }, 6000);
+    // Clean up URL without reloading
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+
+  document.getElementById("riderLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById("loginEmail").value;
+    const password = document.getElementById("loginPassword").value;
+
+    try {
+      const res = await fetch("http://localhost:5000/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const result = await res.json();
+
+      if (result.success) {
+        // Enforce that only riders can log in through this specific page
+        if (result.user.role !== 'rider') {
+          alert("Access Denied: This login page is reserved for approved delivery partners only.");
+          return;
+        }
+
+        console.log("Rider authenticated successfully");
+
+        // Save user session details
+        localStorage.setItem("user", JSON.stringify(result.user));
+        localStorage.setItem("token", result.token);
+
+        // Redirect to rider dashboard
+        window.location.href = "rider.html";
+
+      } else {
+        alert(result.message);
+      }
+
+    } catch (err) {
+      console.error(err);
+      alert("Server connection error. Please try again.");
+    }
+  });
+</script>
+</body>
+</html>

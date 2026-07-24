@@ -61,6 +61,14 @@
                     </div>
                 `).join("");
                 lucide.createIcons(); // Re-run for new icons
+
+                // Auto-mark all as read when page is opened
+                try {
+                    await fetch(`${API_DASH}/mark-notifications-read`, {
+                        method: 'POST',
+                        headers: { 'x-auth-token': DASH_TOKEN }
+                    });
+                } catch(e) { console.error(e); }
             }
         }
 

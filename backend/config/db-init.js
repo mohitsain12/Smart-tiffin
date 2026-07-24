@@ -8,7 +8,7 @@ const createTables = () => {
       name VARCHAR(255) NOT NULL,
       email VARCHAR(255) UNIQUE NOT NULL,
       phone VARCHAR(20) NOT NULL,
-      password VARCHAR(255) NOT NULL,
+      password VARCHAR(255) DEFAULT NULL,
       role ENUM('user', 'vendor', 'admin', 'rider') DEFAULT 'user',
       is_verified BOOLEAN DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -124,6 +124,11 @@ const createTables = () => {
     if (err) logger.error("Alter role enum: %s", err.message);
   });
 
+  const alterOrderStatusEnum = "ALTER TABLE orders MODIFY COLUMN status ENUM('placed', 'preparing', 'assigned', 'accepted', 'picked up', 'out for delivery', 'delivered', 'cancelled') DEFAULT 'placed';";
+  db.query(alterOrderStatusEnum, (err) => {
+    if (err) logger.error("Alter order status enum: %s", err.message);
+  });
+
   // Adding vendor_id to subscriptions and orders safely
   const alterSubscriptions = "ALTER TABLE subscriptions ADD COLUMN vendor_id INT DEFAULT NULL;";
   db.query(alterSubscriptions, (err) => {
@@ -152,8 +157,17 @@ const createTables = () => {
   ) ENGINE=INNODB;`;
   db.query(createUserAddresses, (err) => { if(err) logger.error("Create user_addresses: %s", err.message); });
 
-  const alterUsersLoc = "ALTER TABLE users ADD COLUMN lat DECIMAL(10,8) DEFAULT NULL, ADD COLUMN lng DECIMAL(11,8) DEFAULT NULL, ADD COLUMN address VARCHAR(255) DEFAULT NULL, ADD COLUMN image_url VARCHAR(500) DEFAULT NULL;";
-  db.query(alterUsersLoc, (err) => { if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users loc: %s", err.message); });
+  // Split into individual ALTER statements so each column is handled independently
+  // (MySQL fails entire multi-column ALTER if any one column already exists)
+  const userColAlters = [
+    "ALTER TABLE users ADD COLUMN lat DECIMAL(10,8) DEFAULT NULL;",
+    "ALTER TABLE users ADD COLUMN lng DECIMAL(11,8) DEFAULT NULL;",
+    "ALTER TABLE users ADD COLUMN address VARCHAR(255) DEFAULT NULL;",
+    "ALTER TABLE users ADD COLUMN image_url VARCHAR(500) DEFAULT NULL;"
+  ];
+  userColAlters.forEach(sql => {
+    db.query(sql, err => { if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users col: %s", err.message); });
+  });
 
   const alterOrdersLoc = "ALTER TABLE orders ADD COLUMN delivery_lat DECIMAL(10,8) DEFAULT NULL, ADD COLUMN delivery_lng DECIMAL(11,8) DEFAULT NULL, ADD COLUMN delivery_address VARCHAR(255) DEFAULT NULL;";
   db.query(alterOrdersLoc, (err) => { if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter orders loc: %s", err.message); });
@@ -174,6 +188,45 @@ const createTables = () => {
     if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter invoices razorpay: %s", err.message);
   });
 
+  // Add vendor_approved column — admin controls whether a vendor can access user data
+  const alterVendorApproved = "ALTER TABLE users ADD COLUMN vendor_approved BOOLEAN DEFAULT 0;";
+  db.query(alterVendorApproved, (err) => {
+    if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users vendor_approved: %s", err.message);
+  });
+
+  // Add rider password-setup token columns
+  // rider_setup_token: secure random hex token emailed to the rider after admin approval
+  // rider_setup_token_expires: UTC timestamp — token is invalid after this point
+  const alterRiderToken = "ALTER TABLE users ADD COLUMN rider_setup_token VARCHAR(128) DEFAULT NULL;";
+  db.query(alterRiderToken, (err) => {
+    if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users rider_setup_token: %s", err.message);
+  });
+
+  const alterRiderTokenExpires = "ALTER TABLE users ADD COLUMN rider_setup_token_expires DATETIME DEFAULT NULL;";
+  db.query(alterRiderTokenExpires, (err) => {
+    if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users rider_setup_token_expires: %s", err.message);
+  });
+
+  // Allow NULL passwords — riders are created without a password until they set one via email link.
+  // MODIFY COLUMN is idempotent: running it multiple times on an already-nullable column is safe.
+  const alterPasswordNullable = "ALTER TABLE users MODIFY COLUMN password VARCHAR(255) DEFAULT NULL;";
+  db.query(alterPasswordNullable, (err) => {
+    if (err) logger.error("Alter users password nullable: %s", err.message);
+    else logger.info("users.password column is nullable (rider-onboarding support active).");
+  });
+
+  // Seed admin user if not exists
+  db.query("SELECT id FROM users WHERE email = 'admin@smarttiffin.com'", (err, adminRes) => {
+    if (!err && adminRes.length === 0) {
+      const bcryptAdmin = require("bcryptjs");
+      const adminHash = bcryptAdmin.hashSync("Password@123", 10);
+      db.query("INSERT INTO users (name, email, phone, password, role, is_verified) VALUES ('Platform Admin', 'admin@smarttiffin.com', '9000000000', ?, 'admin', 1)", [adminHash], (aErr) => {
+        if (aErr) logger.error("Seed admin user: %s", aErr.message);
+        else logger.info("Default admin user seeded: admin@smarttiffin.com / Password@123");
+      });
+    }
+  });
+
   // Add dummy user if not exists
   db.query("SELECT id FROM users WHERE email = 'test@example.com'", (err, result) => {
     if (!err && result.length === 0) {
@@ -190,6 +243,8 @@ const createTables = () => {
 
           db.query("INSERT INTO vendor_plans (vendor_id, plan_type, plan_duration, price) VALUES (?, 'Student', 'weekly', 700)", [vendorId]);
           db.query("INSERT INTO vendor_plans (vendor_id, plan_type, plan_duration, price) VALUES (?, 'Student', 'monthly', 2500)", [vendorId]);
+
+          db.query("INSERT INTO users (name, email, phone, password, role, is_verified, lat, lng, address) VALUES ('Alex FastRider', 'rider@example.com', '9876543212', ?, 'rider', 1, 28.6139, 77.2090, 'Delhi, India')", [hashedPassword]);
 
           db.query("INSERT INTO users (name, email, phone, password, role, is_verified) VALUES ('Test User', 'test@example.com', '9876543210', ?, 'user', 1)", [hashedPassword], (err, res) => {
             if (!err) {

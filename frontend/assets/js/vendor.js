@@ -28,7 +28,9 @@ async function loadPartners() {
 
 async function fetchOrders() {
     try {
-        const res = await fetch(`http://localhost:5000/api/dash/vendor-orders/${user.id}`);
+        const res = await fetch(`http://localhost:5000/api/dash/vendor-orders/${user.id}`, {
+            headers: { "x-auth-token": localStorage.getItem("token") }
+        });
         const data = await res.json();
         
         const queue = document.getElementById('orderTable');
@@ -84,7 +86,10 @@ async function assignPartner(order_id, btn) {
     try {
         const res = await fetch("http://localhost:5000/api/dash/assign-order", {
             method: "POST",
-            headers: { "Content-Type" : "application/json" },
+            headers: { 
+                "Content-Type" : "application/json",
+                "x-auth-token": localStorage.getItem("token")
+            },
             body: JSON.stringify({ order_id, partner_id })
         });
         const d = await res.json();
@@ -196,7 +201,10 @@ async function toggleMenuItem(item_id, is_today_special) {
     try {
         const res = await fetch("http://localhost:5000/api/dash/toggle-menu-item", {
             method: "POST",
-            headers: { "Content-Type" : "application/json" },
+            headers: { 
+                "Content-Type" : "application/json",
+                "x-auth-token": localStorage.getItem("token")
+            },
             body: JSON.stringify({ item_id, vendor_id: user.id, is_today_special })
         });
     } catch(err) {
@@ -242,14 +250,17 @@ if (addMenuItemForm) {
         try {
             const res = await fetch("http://localhost:5000/api/dash/menu-item", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { 
+                    "Content-Type": "application/json",
+                    "x-auth-token": localStorage.getItem("token")
+                },
                 body: JSON.stringify({ vendor_id: user.id, name, description, price })
             });
             const data = await res.json();
             if (data.success) {
                 window.location.href = "menu-management.html";
             } else {
-                alert("Failed to add menu item.");
+                alert(data.message || "Failed to add menu item.");
             }
         } catch(err) {
             console.error(err);
@@ -266,6 +277,14 @@ async function init() {
     await fetchMenu();
     await fetchPlans();
     if(document.getElementById('financialsTable')) await loadFinancialBreakdown();
+
+    // Auto refresh active orders and available on-duty partners every 8 seconds
+    setInterval(async () => {
+        if (document.getElementById('orderTable')) {
+            await loadPartners();
+            await fetchOrders();
+        }
+    }, 8000);
 }
 init();
 

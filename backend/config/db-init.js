@@ -207,6 +207,12 @@ const createTables = () => {
     if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users rider_setup_token_expires: %s", err.message);
   });
 
+  // Add rider duty status column (1 = on duty, 0 = off duty)
+  const alterIsDuty = "ALTER TABLE users ADD COLUMN is_duty BOOLEAN DEFAULT 1;";
+  db.query(alterIsDuty, (err) => {
+    if (err && err.code !== 'ER_DUP_FIELDNAME') logger.error("Alter users is_duty: %s", err.message);
+  });
+
   // Allow NULL passwords — riders are created without a password until they set one via email link.
   // MODIFY COLUMN is idempotent: running it multiple times on an already-nullable column is safe.
   const alterPasswordNullable = "ALTER TABLE users MODIFY COLUMN password VARCHAR(255) DEFAULT NULL;";

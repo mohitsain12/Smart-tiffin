@@ -117,7 +117,7 @@ router.post("/vendor-profile", auth, upload.single('image_file'), (req, res) => 
   if (req.file) {
     image_url = `${process.env.BASE_URL || 'http://localhost:5000'}/uploads/${req.file.filename}`;
   }
-  
+
   db.query(
     "UPDATE users SET name = ?, address = ?, image_url = ? WHERE id = ?",
     [name, address, image_url, vendorId],
@@ -154,11 +154,15 @@ router.get("/vendor-plans/:vendor_id", auth, (req, res) => {
 // ✅ ADD MENU ITEM (FOR VENDOR)
 // ============================
 router.post("/menu-item", auth, (req, res) => {
-  const { vendor_id, name, description, price } = req.body;
-  if (!vendor_id || !name || !price) return res.status(400).json({ success: false, message: "Missing fields" });
+  const vendorId = (req.user && req.user.id) ? req.user.id : req.body.vendor_id;
+  const { name, description, price } = req.body;
+  if (!vendorId || !name || !price) return res.status(400).json({ success: false, message: "Missing required fields" });
   const sql = "INSERT INTO vendor_menus (vendor_id, name, description, price, is_today_special) VALUES (?, ?, ?, ?, 1)";
-  db.query(sql, [vendor_id, name, description, price], (err, result) => {
-    if (err) return res.status(500).json({ success: false, message: "Database error" });
+  db.query(sql, [vendorId, name, description || '', price], (err, result) => {
+    if (err) {
+      console.error("Add Menu Item DB Error:", err);
+      return res.status(500).json({ success: false, message: "Database error: " + err.message });
+    }
     res.json({ success: true, message: "Menu item added successfully" });
   });
 });
@@ -167,9 +171,10 @@ router.post("/menu-item", auth, (req, res) => {
 // ✅ TOGGLE TODAY'S SPECIAL
 // ============================
 router.post("/toggle-menu-item", auth, (req, res) => {
-  const { vendor_id, item_id, is_today_special } = req.body;
+  const vendorId = (req.user && req.user.id) ? req.user.id : req.body.vendor_id;
+  const { item_id, is_today_special } = req.body;
   const sql = "UPDATE vendor_menus SET is_today_special = ? WHERE id = ? AND vendor_id = ?";
-  db.query(sql, [is_today_special ? 1 : 0, item_id, vendor_id], (err) => {
+  db.query(sql, [is_today_special ? 1 : 0, item_id, vendorId], (err) => {
     if (err) return res.status(500).json({ success: false, message: "Database error" });
     res.json({ success: true });
   });
@@ -179,10 +184,17 @@ router.post("/toggle-menu-item", auth, (req, res) => {
 // ✅ ADD VENDOR PLAN (FOR VENDOR)
 // ============================
 router.post("/vendor-plan", auth, (req, res) => {
-  const { vendor_id, plan_type, plan_duration, price } = req.body;
+  const vendorId = (req.user && req.user.id) ? req.user.id : req.body.vendor_id;
+  const { plan_type, plan_duration, price } = req.body;
+  if (!vendorId || !plan_type || !plan_duration || !price) {
+    return res.status(400).json({ success: false, message: "Missing required fields" });
+  }
   const sql = "INSERT INTO vendor_plans (vendor_id, plan_type, plan_duration, price) VALUES (?, ?, ?, ?)";
-  db.query(sql, [vendor_id, plan_type, plan_duration, price], (err) => {
-    if (err) return res.status(500).json({ success: false, message: "Database error" });
+  db.query(sql, [vendorId, plan_type, plan_duration, price], (err) => {
+    if (err) {
+      console.error("Add Vendor Plan DB Error:", err);
+      return res.status(500).json({ success: false, message: "Database error: " + err.message });
+    }
     res.json({ success: true, message: "Plan added successfully" });
   });
 });
@@ -236,9 +248,9 @@ router.post("/subscribe", auth, (req, res) => {
       logger.error("API Error: %O", err);
       return res.status(500).json({ success: false, message: "Database error" });
     }
-    
+
     // Add a notification
-    db.query("INSERT INTO notifications (user_id, message) VALUES (?, ?)", 
+    db.query("INSERT INTO notifications (user_id, message) VALUES (?, ?)",
       [userId, `Your ${plan_type} (${plan_duration}) subscription is active until ${endDate.toDateString()}`]);
 
     res.json({ success: true, message: "Subscription activated!" });
@@ -246,14 +258,12 @@ router.post("/subscribe", auth, (req, res) => {
 });
 
 // ============================
-// ✅ GET DELIVERY PARTNERS
+// ✅ GET DELIVERY PARTNERS (ONLY ON-DUTY RIDERS)
 // ============================
 router.get("/delivery-partners", (req, res) => {
-  db.query("SELECT id, name FROM users WHERE role = 'rider'", (err, results) => {
+  db.query("SELECT id, name FROM users WHERE role = 'rider' AND is_duty = 1", (err, results) => {
     if (err) return res.status(500).json({ success: false, message: "Database error" });
-    // Fallback if no riders exist
-    if (results.length === 0) results = [{ id: 999, name: 'Alex - FastRider' }, {id: 1000, name: 'Raju Bhai'}];
-    res.json({ success: true, partners: results });
+    res.json({ success: true, partners: results || [] });
   });
 });
 
@@ -261,6 +271,7 @@ router.get("/delivery-partners", (req, res) => {
 // ✅ VENDOR LIVE ORDERS
 // ============================
 router.get("/vendor-orders/:vendor_id", auth, (req, res) => {
+  const vendorId = req.params.vendor_id || (req.user && req.user.id);
   const sql = `
     SELECT o.id as order_id, u.name as user_name, o.meal_type, o.status, o.total_price, o.delivery_partner_id 
     FROM orders o 
@@ -268,7 +279,7 @@ router.get("/vendor-orders/:vendor_id", auth, (req, res) => {
     WHERE o.vendor_id = ? AND o.status NOT IN ('delivered', 'cancelled')
     ORDER BY o.created_at DESC
   `;
-  db.query(sql, [req.params.vendor_id], (err, results) => {
+  db.query(sql, [vendorId], (err, results) => {
     if (err) return res.status(500).json({ success: false, message: "Database error" });
     res.json({ success: true, orders: results });
   });
@@ -494,7 +505,7 @@ router.get("/vendor-financials/:vendor_id", (req, res) => {
   // For simplicity, we just fetch them all and let the client aggregate
   const orderSql = "SELECT total_price, created_at FROM orders WHERE vendor_id = ? AND status != 'cancelled'";
   const subSql = "SELECT price as total_price, created_at FROM subscriptions WHERE vendor_id = ? AND status != 'cancelled'";
-  
+
   db.query(orderSql, [req.params.vendor_id], (err1, orders) => {
     if (err1) return res.status(500).json({ success: false, message: "Orders DB err" });
     db.query(subSql, [req.params.vendor_id], (err2, subs) => {
@@ -520,7 +531,7 @@ router.get("/vendor-financials-details/:vendor_id", (req, res) => {
     WHERE o.vendor_id = ? AND o.status != 'cancelled' 
       AND MONTH(o.created_at) = ? AND YEAR(o.created_at) = ?
   `;
-  
+
   // Fetch Subscriptions for this month
   const subSql = `
     SELECT s.id, s.price as total_price, s.created_at, s.plan_type, s.plan_duration, u.id as user_id, u.name as user_name
@@ -532,14 +543,14 @@ router.get("/vendor-financials-details/:vendor_id", (req, res) => {
 
   db.query(orderSql, [vendorId, currentMonth, currentYear], (err1, orders) => {
     if (err1) return res.status(500).json({ success: false, message: "Orders DB err" });
-    
+
     db.query(subSql, [vendorId, currentMonth, currentYear], (err2, subs) => {
       if (err2) return res.status(500).json({ success: false, message: "Subs DB err" });
 
-      res.json({ 
-        success: true, 
-        orders: orders || [], 
-        subscriptions: subs || [] 
+      res.json({
+        success: true,
+        orders: orders || [],
+        subscriptions: subs || []
       });
     });
   });
@@ -564,7 +575,7 @@ router.post("/order", auth, (req, res) => {
       return res.status(500).json({ success: false, message: "Database error" });
     }
 
-    db.query("INSERT INTO notifications (user_id, message) VALUES (?, ?)", 
+    db.query("INSERT INTO notifications (user_id, message) VALUES (?, ?)",
       [userId, `New order placed! Tracking ID: ${trackingId}`]);
 
     res.json({ success: true, trackingId, message: "Order placed successfully!" });
@@ -633,13 +644,13 @@ router.get("/track/live/:id", auth, (req, res) => {
 
   db.query(sql, [trackingId], (err, result) => {
     if (err || result.length === 0) return res.status(404).json({ success: false, message: "Order not found" });
-    
+
     const order = result[0];
 
     // Real DB Locations (fallback to defaults if not set)
     const customerLoc = { lat: parseFloat(order.delivery_lat) || 28.6139, lng: parseFloat(order.delivery_lng) || 77.2090 };
     const vendorLoc = { lat: parseFloat(order.vendor_lat) || 28.6289, lng: parseFloat(order.vendor_lng) || 77.2065 };
-    
+
     let riderLoc;
     let distanceRemaining = 2.5;
     let eta = 15;
@@ -654,7 +665,7 @@ router.get("/track/live/:id", auth, (req, res) => {
       // Simulation for orders without a live rider
       const seconds = new Date().getSeconds();
       const progress = (seconds % 30) / 30; // loops every 30s
-      
+
       riderLoc = {
         lat: vendorLoc.lat + (customerLoc.lat - vendorLoc.lat) * progress,
         lng: vendorLoc.lng + (customerLoc.lng - vendorLoc.lng) * progress
@@ -782,7 +793,7 @@ router.get("/vendor-report", auth, async (req, res) => {
       if (err2) return res.status(500).json({ success: false, message: "DB Error" });
 
       const allTrx = [...orders, ...subs];
-      allTrx.sort((a,b) => new Date(b.date) - new Date(a.date));
+      allTrx.sort((a, b) => new Date(b.date) - new Date(a.date));
 
       let totalAmount = 0;
       allTrx.forEach(t => totalAmount += Number(t.amount));
@@ -793,7 +804,7 @@ router.get("/vendor-report", auth, async (req, res) => {
         const ExcelJS = require('exceljs');
         const workbook = new ExcelJS.Workbook();
         const sheet = workbook.addWorksheet('Transactions');
-        
+
         sheet.columns = [
           { header: 'Date', key: 'date', width: 25 },
           { header: 'User', key: 'user', width: 25 },
@@ -811,7 +822,7 @@ router.get("/vendor-report", auth, async (req, res) => {
             amount: t.amount
           });
         });
-        
+
         sheet.addRow({ date: 'TOTAL', amount: totalAmount });
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -833,26 +844,26 @@ router.get("/vendor-report", auth, async (req, res) => {
 
         const tableTop = doc.y;
         let cY = tableTop;
-        
+
         doc.fontSize(10);
-        
-        const drawRow = (y, d, u, t, q, a, isHeader=false) => {
-            if(isHeader) doc.font('Helvetica-Bold'); else doc.font('Helvetica');
-            doc.text(d, 35, y);
-            doc.text(u, 180, y);
-            doc.text(t, 280, y);
-            doc.text(q, 430, y);
-            doc.text(a, 480, y);
-            doc.moveTo(30, y + 15).lineTo(560, y + 15).stroke();
+
+        const drawRow = (y, d, u, t, q, a, isHeader = false) => {
+          if (isHeader) doc.font('Helvetica-Bold'); else doc.font('Helvetica');
+          doc.text(d, 35, y);
+          doc.text(u, 180, y);
+          doc.text(t, 280, y);
+          doc.text(q, 430, y);
+          doc.text(a, 480, y);
+          doc.moveTo(30, y + 15).lineTo(560, y + 15).stroke();
         };
 
         drawRow(cY, 'Date', 'User', 'Type', 'Qty', 'Amount', true);
         cY += 20;
 
         allTrx.forEach(t => {
-            if (cY > 700) { doc.addPage(); cY = 50; }
-            drawRow(cY, new Date(t.date).toLocaleDateString(), t.user_name, t.type, t.qty, t.amount);
-            cY += 20;
+          if (cY > 700) { doc.addPage(); cY = 50; }
+          drawRow(cY, new Date(t.date).toLocaleDateString(), t.user_name, t.type, t.qty, t.amount);
+          cY += 20;
         });
 
         doc.end();
@@ -864,11 +875,11 @@ router.get("/vendor-report", auth, async (req, res) => {
         const tableRows = [];
         tableRows.push(new TableRow({
           children: [
-            new TableCell({ children: [new Paragraph({text: "Date", bold: true})], width: { size: 20, type: WidthType.PERCENTAGE } }),
-            new TableCell({ children: [new Paragraph({text: "User", bold: true})], width: { size: 25, type: WidthType.PERCENTAGE } }),
-            new TableCell({ children: [new Paragraph({text: "Type", bold: true})], width: { size: 30, type: WidthType.PERCENTAGE } }),
-            new TableCell({ children: [new Paragraph({text: "Quantity", bold: true})], width: { size: 10, type: WidthType.PERCENTAGE } }),
-            new TableCell({ children: [new Paragraph({text: "Amount", bold: true})], width: { size: 15, type: WidthType.PERCENTAGE } }),
+            new TableCell({ children: [new Paragraph({ text: "Date", bold: true })], width: { size: 20, type: WidthType.PERCENTAGE } }),
+            new TableCell({ children: [new Paragraph({ text: "User", bold: true })], width: { size: 25, type: WidthType.PERCENTAGE } }),
+            new TableCell({ children: [new Paragraph({ text: "Type", bold: true })], width: { size: 30, type: WidthType.PERCENTAGE } }),
+            new TableCell({ children: [new Paragraph({ text: "Quantity", bold: true })], width: { size: 10, type: WidthType.PERCENTAGE } }),
+            new TableCell({ children: [new Paragraph({ text: "Amount", bold: true })], width: { size: 15, type: WidthType.PERCENTAGE } }),
           ]
         }));
 
@@ -885,34 +896,34 @@ router.get("/vendor-report", auth, async (req, res) => {
         });
 
         const doc = new Document({
-            sections: [{
-                properties: {},
-                children: [
-                    new Paragraph({ children: [new TextRun({ text: title, bold: true, size: 32 })] }),
-                    new Paragraph({ children: [new TextRun({ text: `Total Revenue: Rs ${totalAmount}`, size: 24 })] }),
-                    new Paragraph(""),
-                    new Table({
-                        rows: tableRows,
-                        width: { size: 100, type: WidthType.PERCENTAGE },
-                        borders: {
-                            top: { style: BorderStyle.SINGLE, size: 1 },
-                            bottom: { style: BorderStyle.SINGLE, size: 1 },
-                            left: { style: BorderStyle.SINGLE, size: 1 },
-                            right: { style: BorderStyle.SINGLE, size: 1 },
-                            insideHorizontal: { style: BorderStyle.SINGLE, size: 1 },
-                            insideVertical: { style: BorderStyle.SINGLE, size: 1 }
-                        }
-                    })
-                ]
-            }]
+          sections: [{
+            properties: {},
+            children: [
+              new Paragraph({ children: [new TextRun({ text: title, bold: true, size: 32 })] }),
+              new Paragraph({ children: [new TextRun({ text: `Total Revenue: Rs ${totalAmount}`, size: 24 })] }),
+              new Paragraph(""),
+              new Table({
+                rows: tableRows,
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: {
+                  top: { style: BorderStyle.SINGLE, size: 1 },
+                  bottom: { style: BorderStyle.SINGLE, size: 1 },
+                  left: { style: BorderStyle.SINGLE, size: 1 },
+                  right: { style: BorderStyle.SINGLE, size: 1 },
+                  insideHorizontal: { style: BorderStyle.SINGLE, size: 1 },
+                  insideVertical: { style: BorderStyle.SINGLE, size: 1 }
+                }
+              })
+            ]
+          }]
         });
 
         Packer.toBase64String(doc).then((b64string) => {
-            const buffer = Buffer.from(b64string, 'base64');
-            res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-            res.setHeader('Content-Disposition', 'attachment; filename="report.docx"');
-            res.send(buffer);
-        }).catch(e => res.status(500).json({success: false}));
+          const buffer = Buffer.from(b64string, 'base64');
+          res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+          res.setHeader('Content-Disposition', 'attachment; filename="report.docx"');
+          res.send(buffer);
+        }).catch(e => res.status(500).json({ success: false }));
       }
     });
   });
@@ -936,22 +947,22 @@ router.post("/user-address", auth, (req, res) => {
   // First, check how many addresses exist
   db.query("SELECT id FROM user_addresses WHERE user_id = ? ORDER BY last_used ASC", [userId], (err, results) => {
     if (err) return res.status(500).json({ success: false, message: "DB Error" });
-    
+
     if (results.length >= 2) {
       // Update the oldest one
       const oldestId = results[0].id;
-      db.query("UPDATE user_addresses SET address_text=?, lat=?, lng=?, last_used=CURRENT_TIMESTAMP WHERE id=?", 
+      db.query("UPDATE user_addresses SET address_text=?, lat=?, lng=?, last_used=CURRENT_TIMESTAMP WHERE id=?",
         [address_text, lat, lng, oldestId], (uErr) => {
           if (uErr) return res.status(500).json({ success: false, message: "DB Error" });
           res.json({ success: true, message: "Address saved", id: oldestId });
-      });
+        });
     } else {
       // Insert new
-      db.query("INSERT INTO user_addresses (user_id, address_text, lat, lng) VALUES (?, ?, ?, ?)", 
+      db.query("INSERT INTO user_addresses (user_id, address_text, lat, lng) VALUES (?, ?, ?, ?)",
         [userId, address_text, lat, lng], (iErr, result) => {
           if (iErr) return res.status(500).json({ success: false, message: "DB Error" });
           res.json({ success: true, message: "Address saved", id: result.insertId });
-      });
+        });
     }
   });
 });
@@ -962,7 +973,7 @@ router.post("/user-address", auth, (req, res) => {
 router.post("/update-location", auth, (req, res) => {
   const userId = req.user.id;
   const { lat, lng, address } = req.body;
-  
+
   if (!lat || !lng) return res.status(400).json({ success: false, message: "Missing coordinates" });
 
   db.query("UPDATE users SET lat = ?, lng = ?, address = ? WHERE id = ?", [lat, lng, address || null, userId], (err) => {
@@ -1005,15 +1016,30 @@ router.get("/rider/mission", auth, (req, res) => {
 
 router.get("/rider/profile", auth, (req, res) => {
   const riderId = req.user.id;
-  db.query("SELECT id, name, email, phone, is_verified, lat, lng, address FROM users WHERE id = ?", [riderId], (err, results) => {
+  db.query("SELECT id, name, email, phone, is_verified, lat, lng, address, is_duty FROM users WHERE id = ?", [riderId], (err, results) => {
     if (err || results.length === 0) return res.status(500).json({ success: false, message: "Database error or user not found" });
     res.json({ success: true, profile: results[0] });
   });
 });
 
+// Toggle Duty Status (Online / Offline)
+router.post("/rider/toggle-duty", auth, (req, res) => {
+  const riderId = req.user.id;
+  const is_duty = req.body.is_duty ? 1 : 0;
+
+  db.query("UPDATE users SET is_duty = ? WHERE id = ?", [is_duty, riderId], (err) => {
+    if (err) return res.status(500).json({ success: false, message: "Database error" });
+    res.json({
+      success: true,
+      is_duty: is_duty,
+      message: is_duty ? "You are now ONLINE (On Duty)" : "You are now OFFLINE (Off Duty)"
+    });
+  });
+});
+
 router.get("/rider/orders", auth, (req, res) => {
   const riderId = req.user.id;
-  
+
   // Query incoming requests
   const incomingSql = `
     SELECT o.*, 
@@ -1025,7 +1051,7 @@ router.get("/rider/orders", auth, (req, res) => {
     WHERE o.delivery_partner_id = ? AND o.status = 'assigned'
     ORDER BY o.created_at DESC
   `;
-  
+
   // Query active deliveries
   const activeSql = `
     SELECT o.*, 
@@ -1037,7 +1063,7 @@ router.get("/rider/orders", auth, (req, res) => {
     WHERE o.delivery_partner_id = ? AND o.status IN ('accepted', 'picked up')
     ORDER BY o.created_at DESC LIMIT 1
   `;
-  
+
   db.query(incomingSql, [riderId], (err1, incomingResults) => {
     if (err1) return res.status(500).json({ success: false, message: "Database error fetching incoming" });
     db.query(activeSql, [riderId], (err2, activeResults) => {
@@ -1054,7 +1080,7 @@ router.get("/rider/orders", auth, (req, res) => {
 router.post("/rider/accept", auth, (req, res) => {
   const riderId = req.user.id;
   const { order_id } = req.body;
-  
+
   db.query("UPDATE orders SET status = 'accepted' WHERE id = ? AND delivery_partner_id = ?", [order_id, riderId], (err) => {
     if (err) return res.status(500).json({ success: false, message: "Database error" });
     res.json({ success: true, message: "Delivery accepted!" });
@@ -1064,7 +1090,7 @@ router.post("/rider/accept", auth, (req, res) => {
 router.post("/rider/reject", auth, (req, res) => {
   const riderId = req.user.id;
   const { order_id } = req.body;
-  
+
   db.query("UPDATE orders SET delivery_partner_id = NULL, status = 'placed' WHERE id = ? AND delivery_partner_id = ?", [order_id, riderId], (err) => {
     if (err) return res.status(500).json({ success: false, message: "Database error" });
     res.json({ success: true, message: "Delivery rejected!" });
@@ -1074,14 +1100,14 @@ router.post("/rider/reject", auth, (req, res) => {
 router.post("/rider/update-status", auth, (req, res) => {
   const riderId = req.user.id;
   const { order_id, status } = req.body;
-  
+
   if (!['accepted', 'picked up', 'delivered'].includes(status)) {
     return res.status(400).json({ success: false, message: "Invalid status upgrade" });
   }
 
   db.query("UPDATE orders SET status = ? WHERE id = ? AND delivery_partner_id = ?", [status, order_id, riderId], (err) => {
     if (err) return res.status(500).json({ success: false, message: "Database error" });
-    
+
     // Notify customer
     db.query("SELECT user_id FROM orders WHERE id = ?", [order_id], (err2, res2) => {
       if (!err2 && res2.length > 0) {
@@ -1100,7 +1126,7 @@ router.post("/rider/mark-delivered", auth, (req, res) => {
   const { order_id } = req.body;
   db.query("UPDATE orders SET status = 'delivered' WHERE id = ? AND delivery_partner_id = ?", [order_id, riderId], (err) => {
     if (err) return res.status(500).json({ success: false });
-    
+
     // Notify customer
     db.query("SELECT user_id FROM orders WHERE id = ?", [order_id], (err2, res2) => {
       if (!err2 && res2.length > 0) {
@@ -1124,7 +1150,7 @@ router.post("/change-password", auth, async (req, res) => {
   try {
     db.query("SELECT password FROM users WHERE id = ?", [req.user.id], async (err, results) => {
       if (err || results.length === 0) return res.status(500).json({ success: false, message: "User not found" });
-      
+      w
       const user = results[0];
       const isMatch = await bcrypt.compare(currentPassword, user.password);
       if (!isMatch) {

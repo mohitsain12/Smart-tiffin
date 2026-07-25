@@ -93,7 +93,10 @@
                 try {
                     const res = await fetch("http://localhost:5000/api/dash/vendor-plan", {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: { 
+                            "Content-Type": "application/json",
+                            "x-auth-token": localStorage.getItem("token")
+                        },
                         body: JSON.stringify({ vendor_id: user.id, plan_type: type, plan_duration: duration, price })
                     });
                     const data = await res.json();
@@ -101,7 +104,7 @@
                         document.getElementById('addPlanModal').style.display = 'none';
                         if(typeof fetchPlans === 'function') fetchPlans();
                     } else {
-                        alert("Failed to add plan.");
+                        alert(data.message || "Failed to add plan.");
                     }
                 } catch(err) {
                     console.error(err);

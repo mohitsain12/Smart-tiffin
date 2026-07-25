@@ -670,27 +670,53 @@
     }
 
     // Toggle duty online/offline
-    function toggleDuty(checked) {
+    async function toggleDuty(checked) {
       isOffline = !checked;
       const dutyText = document.getElementById("dutyText");
       if (checked) {
         dutyText.textContent = "ONLINE";
         dutyText.style.color = "var(--accent-green)";
         if (navigator.geolocation) startLocationTracking();
+        loadDashboard();
       } else {
         dutyText.textContent = "OFFLINE";
         dutyText.style.color = "var(--text-muted)";
+        
         // Clear tracking/stats
         document.getElementById("statsDistance").textContent = "-";
         document.getElementById("statsEta").textContent = "-";
         document.getElementById("statsTarget").textContent = "Offline";
         
+        // Clear incoming list view when off duty
+        const listEl = document.getElementById("incomingList");
+        if (listEl) {
+          listEl.innerHTML = `
+            <div style="text-align:center; padding:32px 16px; background:white; border-radius:var(--radius-md); border:1px solid var(--border-color);">
+              <i data-lucide="power-off" style="width:36px; height:36px; margin:0 auto 16px; color:var(--text-muted);"></i>
+              <h4 style="font-weight:600; font-size:14px; margin-bottom:4px;">You are Off Duty</h4>
+              <p style="color:var(--text-muted); font-size:12px; margin:0;">Toggle status to ONLINE to receive vendor delivery requests.</p>
+            </div>
+          `;
+          lucide.createIcons();
+        }
+
         // Remove markers and routes
         if (riderMarker) map.removeLayer(riderMarker);
         if (vendorMarker) map.removeLayer(vendorMarker);
         if (customerMarker) map.removeLayer(customerMarker);
         if (routingRouteLine) map.removeLayer(routingRouteLine);
         riderMarker = vendorMarker = customerMarker = routingRouteLine = null;
+      }
+
+      // Sync duty status with database
+      try {
+        await fetch(`${API_BASE}/rider/toggle-duty`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-auth-token': token },
+          body: JSON.stringify({ is_duty: checked ? 1 : 0 })
+        });
+      } catch (err) {
+        console.error("Error syncing duty status to backend:", err);
       }
     }
 
@@ -1061,6 +1087,37 @@
       return deg * (Math.PI/180);
     }
 
+    async function loadRiderProfile() {
+      try {
+        const res = await fetch(`${API_BASE}/rider/profile`, {
+          headers: { "x-auth-token": token }
+        });
+        const data = await res.json();
+        if (data.success && data.profile) {
+          const p = data.profile;
+          document.getElementById("headerRiderName").textContent = p.name;
+          document.getElementById("profileName").textContent = p.name;
+          document.getElementById("profilePhone").textContent = p.phone || "+91 9999999999";
+          document.getElementById("profileEmail").textContent = p.email;
+          document.getElementById("avatarLetter").textContent = p.name.charAt(0).toUpperCase();
+
+          const isOnDuty = (p.is_duty !== 0);
+          document.getElementById("dutyToggle").checked = isOnDuty;
+          isOffline = !isOnDuty;
+          const dutyText = document.getElementById("dutyText");
+          if (isOnDuty) {
+            dutyText.textContent = "ONLINE";
+            dutyText.style.color = "var(--accent-green)";
+          } else {
+            dutyText.textContent = "OFFLINE";
+            dutyText.style.color = "var(--text-muted)";
+          }
+        }
+      } catch (err) {
+        console.error("Error loading rider profile:", err);
+      }
+    }
+
     function handleLogout() {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
@@ -1068,8 +1125,9 @@
     }
 
     // Page Initialization
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       initMap();
+      await loadRiderProfile();
       startLocationTracking();
       loadDashboard();
       

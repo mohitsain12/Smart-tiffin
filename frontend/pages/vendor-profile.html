@@ -161,7 +161,9 @@
 
     async function fetchRecentRatings() {
         try {
-            const res = await fetch(`http://localhost:5000/api/dash/vendor-ratings/${user.id}`);
+            const res = await fetch(`http://localhost:5000/api/dash/vendor-ratings/${user.id}`, {
+                headers: { "x-auth-token": token }
+            });
             const data = await res.json();
             
             const ratingsList = document.getElementById('profRatingsList');

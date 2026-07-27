@@ -3,83 +3,576 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Order Tracking - Smart Tiffin</title>
-  
+  <title>Live Order Tracking — Smart Tiffin 🍱</title>
+  <meta name="description" content="Track your Smart Tiffin order in real-time. See your delivery status, vendor location, and live rider position on the map.">
+
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="../assets/css/main.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <style>
+    :root {
+      --track-orange: #FF6B35;
+      --track-blue: #4F9CF9;
+      --track-green: #22C55E;
+      --track-purple: #8B5CF6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      background: var(--bg-color);
-      font-family: 'Inter', sans-serif;
-      margin: 0;
+      background: linear-gradient(135deg, #FDF8E1 0%, #FFF5F5 50%, #F0F9FF 100%);
+      font-family: 'Inter', 'Poppins', sans-serif;
+      min-height: 100vh;
       padding: 0;
     }
-    .track-container {
-      max-width: 800px;
-      margin: 40px auto;
+
+    /* ─── Top Nav Bar ─── */
+    .track-nav {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0,0,0,0.07);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      box-shadow: 0 2px 20px rgba(0,0,0,0.04);
+    }
+
+    .track-nav .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #121212;
+      text-decoration: none;
+      letter-spacing: -0.5px;
+    }
+
+    .track-nav .nav-logo span {
+      color: #E61C23;
+    }
+
+    .nav-back {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #555;
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(0,0,0,0.1);
+      transition: all 0.2s;
+      background: white;
+    }
+
+    .nav-back:hover {
+      background: #f8f8f8;
+      color: #121212;
+    }
+
+    /* ─── Main Layout ─── */
+    .track-layout {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 20px 40px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ─── Left Panel ─── */
+    .track-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ─── Order Summary Card ─── */
+    .order-summary-card {
       background: white;
       border-radius: 20px;
       overflow: hidden;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      border: 1px solid rgba(0,0,0,0.05);
+      animation: slideInLeft 0.5s ease;
     }
-    .track-header {
+
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .order-header-gradient {
+      background: linear-gradient(135deg, #E61C23 0%, #FF6B6B 100%);
       padding: 24px;
-      background: var(--gradient-main);
       color: white;
+      position: relative;
+      overflow: hidden;
     }
-    .track-info {
-      padding: 24px;
+
+    .order-header-gradient::after {
+      content: '🍱';
+      position: absolute;
+      right: 16px;
+      bottom: -8px;
+      font-size: 56px;
+      opacity: 0.15;
+      transform: rotate(-10deg);
+    }
+
+    .order-header-gradient .order-id-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .order-header-gradient h2 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 4px;
+    }
+
+    .order-header-gradient p {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .order-meta {
+      padding: 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid var(--border-color);
+      border-bottom: 1px solid #F1F5F9;
     }
-    .status-badge {
-      padding: 6px 12px;
-      border-radius: 20px;
+
+    .order-meta-item {
+      text-align: center;
+    }
+
+    .order-meta-item .label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #888;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .order-meta-item .value {
+      font-size: 18px;
+      font-weight: 800;
+      color: #121212;
+    }
+
+    .order-meta-item .value.green { color: #22C55E; }
+    .order-meta-item .value.orange { color: #F59E0B; }
+    .order-meta-item .value.red { color: #E61C23; }
+
+    /* ─── Status Badge ─── */
+    .status-badge-row {
+      padding: 16px 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .status-badge-large {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 30px;
       font-size: 14px;
       font-weight: 700;
-      background: #DCFCE7;
-      color: #166534;
+      text-transform: capitalize;
+      letter-spacing: -0.2px;
     }
+
+    .badge-placed { background: #E0F2FE; color: #0369A1; }
+    .badge-preparing { background: #FEF3C7; color: #92400E; }
+    .badge-assigned { background: #EDE9FE; color: #5B21B6; }
+    .badge-accepted { background: #DBEAFE; color: #1E40AF; }
+    .badge-picked-up { background: #DCFCE7; color: #166534; }
+    .badge-out-for-delivery { background: #D1FAE5; color: #065F46; }
+    .badge-delivered { background: #D1FAE5; color: #065F46; }
+    .badge-cancelled { background: #FEE2E2; color: #991B1B; }
+
+    /* ─── Progress Timeline ─── */
+    .progress-card {
+      background: white;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      border: 1px solid rgba(0,0,0,0.05);
+      animation: slideInLeft 0.6s ease;
+    }
+
+    .progress-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 20px;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .timeline-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      position: relative;
+    }
+
+    .timeline-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 17px;
+      top: 34px;
+      width: 2px;
+      height: calc(100% - 20px);
+      background: #E5E7EB;
+      transition: background 0.4s;
+    }
+
+    .timeline-step.done:not(:last-child)::after {
+      background: linear-gradient(180deg, #22C55E, #22C55E);
+    }
+
+    .timeline-step.active:not(:last-child)::after {
+      background: linear-gradient(180deg, #E61C23 0%, #E5E7EB 100%);
+    }
+
+    .step-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 2.5px solid #E5E7EB;
+      background: white;
+      transition: all 0.3s;
+      z-index: 1;
+    }
+
+    .step-icon-wrap.done {
+      border-color: #22C55E;
+      background: #22C55E;
+      color: white;
+      box-shadow: 0 0 12px rgba(34,197,94,0.3);
+    }
+
+    .step-icon-wrap.active {
+      border-color: #E61C23;
+      background: #E61C23;
+      color: white;
+      box-shadow: 0 0 12px rgba(230,28,35,0.35);
+      animation: pulseDot 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(230,28,35,0.4); }
+      50% { box-shadow: 0 0 0 8px rgba(230,28,35,0); }
+    }
+
+    .step-icon-wrap.pending {
+      border-color: #E5E7EB;
+      color: #CBD5E1;
+    }
+
+    .step-content {
+      padding: 6px 0 20px;
+    }
+
+    .step-content .step-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #121212;
+      margin-bottom: 2px;
+    }
+
+    .step-content .step-desc {
+      font-size: 12px;
+      color: #888;
+    }
+
+    .step-content.pending .step-label {
+      color: #94A3B8;
+    }
+
+    /* ─── Map Mode Banner ─── */
+    .map-mode-banner {
+      background: white;
+      border-radius: 20px;
+      padding: 16px 20px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+      border: 1px solid rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: slideInLeft 0.7s ease;
+    }
+
+    .mode-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mode-icon.vendor-mode {
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+      color: #92400E;
+    }
+
+    .mode-icon.rider-mode {
+      background: linear-gradient(135deg, #D1FAE5, #A7F3D0);
+      color: #065F46;
+    }
+
+    .mode-text .mode-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #121212;
+    }
+
+    .mode-text .mode-sub {
+      font-size: 11px;
+      color: #888;
+      margin-top: 1px;
+    }
+
+    /* ─── Right: Map Container ─── */
+    .map-container {
+      position: sticky;
+      top: 90px;
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.1);
+      border: 1px solid rgba(0,0,0,0.06);
+      animation: slideInRight 0.5s ease;
+      background: white;
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .map-top-bar {
+      background: white;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #F1F5F9;
+    }
+
+    .map-top-bar .map-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #121212;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #22C55E;
+      border-radius: 50%;
+      animation: blink 1.2s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .map-refresh-info {
+      font-size: 11px;
+      color: #888;
+    }
+
     #map {
-      height: 450px;
+      height: 480px;
       width: 100%;
     }
-    .eta-box {
-      background: #F8FAFC;
-      padding: 16px;
-      border-radius: 12px;
-      text-align: center;
-      border: 1px solid #E2E8F0;
+
+    /* ─── Map Legend ─── */
+    .map-legend {
+      background: white;
+      padding: 14px 20px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-top: 1px solid #F1F5F9;
     }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ─── Loading/Error States ─── */
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 60px 20px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #F1F5F9;
+      border-top-color: #E61C23;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Delivered State ─── */
+    .delivered-banner {
+      background: linear-gradient(135deg, #D1FAE5, #A7F3D0);
+      border: 1px solid #6EE7B7;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .delivered-banner .emoji { font-size: 36px; margin-bottom: 8px; }
+    .delivered-banner h3 { font-size: 18px; font-weight: 700; color: #065F46; }
+    .delivered-banner p { font-size: 13px; color: #047857; margin-top: 4px; }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 768px) {
+      .track-layout {
+        grid-template-columns: 1fr;
+      }
+      .map-container {
+        position: static;
+      }
+      #map { height: 320px; }
+      .track-nav { padding: 14px 16px; }
+    }
+
+    /* ─── Pulse Rider Marker ─── */
+    .rider-pulse-wrapper {
+      position: relative;
+    }
+
+    /* Leaflet Custom Marker Overrides */
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px !important;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important;
+      border: none !important;
+      font-family: 'Inter', sans-serif !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px 16px !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      color: #121212 !important;
+    }
+
+    .leaflet-popup-tip { display: none !important; }
   </style>
 </head>
 <body>
 
-  <div class="track-container">
-    <div class="track-header">
-      <h2 style="margin:0 0 8px 0;">Live Tracking</h2>
-      <p style="margin:0; opacity:0.9;" id="trackingIdDisplay">Order ID: Loading...</p>
+  <!-- Top Navigation -->
+  <nav class="track-nav">
+    <a href="dashboard.html" class="nav-logo">
+      🍱 Smart<span>Tiffin</span>
+    </a>
+    <a href="javascript:history.back()" class="nav-back">
+      <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+      Back
+    </a>
+  </nav>
+
+  <!-- Main Layout -->
+  <div class="track-layout">
+
+    <!-- ─── LEFT PANEL ─── -->
+    <div class="track-panel" id="trackPanel">
+      <!-- Loading state initially -->
+      <div class="order-summary-card">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p style="color:#888; font-size:14px;">Fetching order details...</p>
+        </div>
+      </div>
     </div>
 
-    <div class="track-info">
-      <div>
-        <h3 id="mealType">Loading Meal...</h3>
-        <p style="color:var(--text-sec); margin-top:4px;" id="orderStatus">Status: Fetching...</p>
+    <!-- ─── RIGHT PANEL: MAP ─── -->
+    <div class="map-container">
+      <div class="map-top-bar">
+        <div class="map-title">
+          <div class="live-dot"></div>
+          <span id="mapTitleText">Live Map</span>
+        </div>
+        <div class="map-refresh-info">Refreshes every 5s</div>
       </div>
-      <div class="eta-box">
-        <h4 style="color:var(--accent-primary); margin-bottom:4px; font-size:18px;" id="etaDisplay">-- mins</h4>
-        <span style="font-size:12px; color:var(--text-muted);">Estimated Arrival</span>
+      <div id="map"></div>
+      <div class="map-legend" id="mapLegend">
+        <!-- Populated by JS -->
       </div>
     </div>
 
-    <!-- The Map -->
-    <div id="map"></div>
-    
   </div>
 
   <!-- Leaflet JS -->
@@ -89,81 +582,396 @@
     const API = "http://localhost:5000/api/dash";
     const token = localStorage.getItem("token");
 
-    // Get Tracking ID from URL (e.g. track.html?id=ST-12345)
+    if (!token) {
+      window.location.href = "login.html";
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
-    let trackingId = urlParams.get('id') || 'ST-DEMO'; 
+    const trackingId = urlParams.get('id') || '';
 
-    document.getElementById('trackingIdDisplay').innerText = `Order ID: ${trackingId}`;
+    if (!trackingId) {
+      document.getElementById('trackPanel').innerHTML = `
+        <div class="order-summary-card">
+          <div class="loading-state">
+            <span style="font-size:40px;">❓</span>
+            <p style="color:#E61C23; font-weight:700;">No Tracking ID provided.</p>
+            <p style="color:#888; font-size:13px;">Please go back and try again.</p>
+          </div>
+        </div>
+      `;
+    }
 
-    // Initialize Map
-    let map = L.map('map').setView([28.6139, 77.2090], 13); // Default to Delhi
+    // ─────────────────────────────────────────────
+    // MAP INITIALIZATION
+    // ─────────────────────────────────────────────
+    let map = L.map('map', { zoomControl: true }).setView([28.6139, 77.2090], 13);
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors'
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
     }).addTo(map);
 
-    // Custom Icons
-    const vendorIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3081/3081986.png', iconSize: [35, 35] });
-    const userIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/3177/3177440.png', iconSize: [35, 35] });
-    const riderIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/2952/2952402.png', iconSize: [40, 40] });
+    // Custom SVG Icons
+    function createSvgIcon(emoji, bg, size = 40) {
+      return L.divIcon({
+        className: '',
+        html: `<div style="
+          width:${size}px; height:${size}px;
+          background:${bg};
+          border-radius:50%;
+          display:flex; align-items:center; justify-content:center;
+          font-size:${size*0.45}px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+          border: 3px solid white;
+        ">${emoji}</div>`,
+        iconSize: [size, size],
+        iconAnchor: [size/2, size/2],
+        popupAnchor: [0, -size/2]
+      });
+    }
 
-    let vendorMarker, userMarker, riderMarker, polyline;
+    function createRiderIcon() {
+      return L.divIcon({
+        className: '',
+        html: `<div style="
+          width:48px; height:48px;
+          background: linear-gradient(135deg, #22C55E, #16A34A);
+          border-radius:50%;
+          display:flex; align-items:center; justify-content:center;
+          font-size:22px;
+          box-shadow: 0 4px 16px rgba(34,197,94,0.5);
+          border: 3px solid white;
+          position: relative;
+        ">🏍️<div style="
+          position:absolute; top:-2px; right:-2px;
+          width:12px; height:12px;
+          background:#22C55E; border-radius:50%;
+          border:2px solid white;
+          animation: blink 1.2s ease-in-out infinite;
+        "></div></div>`,
+        iconSize: [48, 48],
+        iconAnchor: [24, 24],
+        popupAnchor: [0, -24]
+      });
+    }
 
-    // Fetch and Update Map
-    async function updateTracking() {
+    const vendorIcon = createSvgIcon('🏪', 'linear-gradient(135deg, #FEF3C7, #F59E0B)', 44);
+    const userIcon   = createSvgIcon('📍', 'linear-gradient(135deg, #EDE9FE, #8B5CF6)', 40);
+    const riderIcon  = createRiderIcon();
+
+    let vendorMarker, userMarker, riderMarker;
+    let routeLine, waitingLine;
+    let mapInitialized = false;
+    let lastStatus = null;
+
+    // ─────────────────────────────────────────────
+    // RENDER LEFT PANEL
+    // ─────────────────────────────────────────────
+    function getStatusClass(status) {
+      const map = {
+        'placed': 'placed',
+        'preparing': 'preparing',
+        'assigned': 'assigned',
+        'accepted': 'accepted',
+        'picked up': 'picked-up',
+        'out for delivery': 'out-for-delivery',
+        'delivered': 'delivered',
+        'cancelled': 'cancelled'
+      };
+      return map[status] || 'placed';
+    }
+
+    function getStatusStep(status) {
+      const steps = ['placed', 'preparing', 'assigned', 'accepted', 'picked up', 'out for delivery', 'delivered'];
+      return steps.indexOf(status);
+    }
+
+    const allSteps = [
+      { icon: '✅', label: 'Order Placed', desc: 'Your order has been received by the vendor.' },
+      { icon: '👨‍🍳', label: 'Preparing', desc: 'The vendor is preparing your meal.' },
+      { icon: '🛵', label: 'Rider Assigned', desc: 'A delivery partner has been assigned.' },
+      { icon: '📲', label: 'Rider Accepted', desc: 'Your rider is heading to the vendor.' },
+      { icon: '📦', label: 'Picked Up', desc: 'Rider has collected your order.' },
+      { icon: '🚀', label: 'Out for Delivery', desc: 'Rider is on the way to your location!' },
+      { icon: '🎉', label: 'Delivered', desc: 'Enjoy your meal!' }
+    ];
+
+    function renderPanel(data) {
+      const { status, meal_type, eta, distance, location } = data;
+      const stepIndex = getStatusStep(status);
+      const isPickedUp = ['picked up', 'out for delivery', 'delivered'].includes(status);
+      const isDelivered = status === 'delivered';
+      const statusClass = getStatusClass(status);
+
+      const panel = document.getElementById('trackPanel');
+      panel.innerHTML = `
+        <!-- Order Summary -->
+        <div class="order-summary-card">
+          <div class="order-header-gradient">
+            <div class="order-id-badge">📋 ${trackingId}</div>
+            <h2 id="mealLabel">${meal_type || 'Meal Order'}</h2>
+            <p>Your tiffin is on its way!</p>
+          </div>
+          <div class="order-meta">
+            <div class="order-meta-item">
+              <div class="label">ETA</div>
+              <div class="value orange" id="etaValue">${isDelivered ? '—' : (eta + ' min')}</div>
+            </div>
+            <div class="order-meta-item">
+              <div class="label">Distance</div>
+              <div class="value" id="distValue">${isDelivered ? '—' : (distance + ' km')}</div>
+            </div>
+            <div class="order-meta-item">
+              <div class="label">Status</div>
+              <div class="value green">${isDelivered ? 'Done ✓' : 'Live'}</div>
+            </div>
+          </div>
+          <div class="status-badge-row">
+            <div class="status-badge-large badge-${statusClass}">
+              ${status === 'placed' ? '✅' :
+                status === 'preparing' ? '👨‍🍳' :
+                status === 'assigned' ? '🛵' :
+                status === 'accepted' ? '📲' :
+                status === 'picked up' ? '📦' :
+                status === 'out for delivery' ? '🚀' :
+                status === 'delivered' ? '🎉' : '📋'}
+              ${status.charAt(0).toUpperCase() + status.slice(1)}
+            </div>
+          </div>
+        </div>
+
+        ${isDelivered ? `
+        <!-- Delivered Banner -->
+        <div class="delivered-banner">
+          <div class="emoji">🎉</div>
+          <h3>Order Delivered!</h3>
+          <p>We hope you enjoyed your meal. Come back soon!</p>
+        </div>
+        ` : ''}
+
+        <!-- Progress Timeline -->
+        <div class="progress-card">
+          <div class="progress-title">📍 Order Progress</div>
+          <div class="timeline">
+            ${allSteps.map((step, i) => {
+              const isDone = i < stepIndex;
+              const isActive = i === stepIndex;
+              const isPending = i > stepIndex;
+              return `
+                <div class="timeline-step ${isDone ? 'done' : isActive ? 'active' : 'pending'}">
+                  <div class="step-icon-wrap ${isDone ? 'done' : isActive ? 'active' : 'pending'}">
+                    ${isDone ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' :
+                      isActive ? `<span style="font-size:14px;">${step.icon}</span>` :
+                      `<span style="font-size:12px; color:#CBD5E1;">${i + 1}</span>`}
+                  </div>
+                  <div class="step-content ${isPending ? 'pending' : ''}">
+                    <div class="step-label">${step.label}</div>
+                    <div class="step-desc">${step.desc}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Map Mode Explanation -->
+        <div class="map-mode-banner">
+          ${!isPickedUp ? `
+          <div class="mode-icon vendor-mode">
+            <i data-lucide="store" style="width:20px;height:20px;"></i>
+          </div>
+          <div class="mode-text">
+            <div class="mode-title">Showing Vendor Location</div>
+            <div class="mode-sub">Map will switch to live rider tracking once order is picked up</div>
+          </div>
+          ` : `
+          <div class="mode-icon rider-mode">
+            <i data-lucide="bike" style="width:20px;height:20px;"></i>
+          </div>
+          <div class="mode-text">
+            <div class="mode-title">Live Rider Tracking Active 🟢</div>
+            <div class="mode-sub">Watching your rider move in real-time every 5 seconds</div>
+          </div>
+          `}
+        </div>
+      `;
+
+      lucide.createIcons();
+    }
+
+    // ─────────────────────────────────────────────
+    // UPDATE MAP BASED ON PHASE
+    // ─────────────────────────────────────────────
+    function updateMap(data) {
+      const { status, location } = data;
+      const { customer, vendor, rider } = location;
+
+      const isPickedUp = ['picked up', 'out for delivery', 'delivered'].includes(status);
+
+      // ── Update map title
+      document.getElementById('mapTitleText').textContent = isPickedUp
+        ? '🏍️ Live Rider Tracking'
+        : '🏪 Vendor Location';
+
+      // ── Always show vendor and user markers
+      if (!vendorMarker) {
+        vendorMarker = L.marker([vendor.lat, vendor.lng], { icon: vendorIcon })
+          .addTo(map)
+          .bindPopup('<b>🏪 Vendor Kitchen</b><br>Your food is prepared here');
+      } else {
+        vendorMarker.setLatLng([vendor.lat, vendor.lng]);
+      }
+
+      if (!userMarker) {
+        userMarker = L.marker([customer.lat, customer.lng], { icon: userIcon })
+          .addTo(map)
+          .bindPopup('<b>📍 Delivery Location</b><br>Your order will arrive here');
+      } else {
+        userMarker.setLatLng([customer.lat, customer.lng]);
+      }
+
+      // ── PHASE 1: Before pickup → Show vendor-to-user static view
+      if (!isPickedUp) {
+        // Remove rider marker if exists
+        if (riderMarker) { map.removeLayer(riderMarker); riderMarker = null; }
+        if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+
+        // Draw dashed line: vendor → user
+        if (waitingLine) map.removeLayer(waitingLine);
+        waitingLine = L.polyline(
+          [[vendor.lat, vendor.lng], [customer.lat, customer.lng]],
+          { color: '#F59E0B', weight: 3, dashArray: '8, 10', opacity: 0.7 }
+        ).addTo(map);
+
+        // Fit map to vendor + user
+        const group = L.featureGroup([vendorMarker, userMarker]);
+        if (!mapInitialized) {
+          map.fitBounds(group.getBounds(), { padding: [60, 60] });
+          mapInitialized = true;
+        }
+
+        // Legend
+        document.getElementById('mapLegend').innerHTML = `
+          <div class="legend-item"><div class="legend-dot" style="background:#F59E0B;"></div> Vendor Kitchen</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#8B5CF6;"></div> Your Location</div>
+          <div class="legend-item" style="color:#888;"><span style="border:1px dashed #F59E0B; width:20px; height:0; display:inline-block; margin-right:4px;"></span> Planned Route</div>
+        `;
+
+      } else {
+        // ── PHASE 2: Picked up → Show rider live location → user
+        if (waitingLine) { map.removeLayer(waitingLine); waitingLine = null; }
+
+        // Show / update rider marker
+        if (!riderMarker) {
+          riderMarker = L.marker([rider.lat, rider.lng], { icon: riderIcon })
+            .addTo(map)
+            .bindPopup('<b>🏍️ Your Rider</b><br>Heading your way!');
+        } else {
+          // Smooth animate marker
+          animateMarker(riderMarker, [rider.lat, rider.lng]);
+        }
+
+        // Draw route: rider → user (dashed red)
+        if (routeLine) map.removeLayer(routeLine);
+        routeLine = L.polyline(
+          [[rider.lat, rider.lng], [customer.lat, customer.lng]],
+          { color: '#E61C23', weight: 4, dashArray: '10, 8', opacity: 0.85 }
+        ).addTo(map);
+
+        // Auto-zoom to rider + user on first activation
+        if (lastStatus !== status || !mapInitialized) {
+          const group = L.featureGroup([riderMarker, userMarker]);
+          map.fitBounds(group.getBounds(), { padding: [70, 70] });
+          mapInitialized = true;
+        }
+
+        // Legend
+        document.getElementById('mapLegend').innerHTML = `
+          <div class="legend-item"><div class="legend-dot" style="background:#22C55E;"></div> Your Rider</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#8B5CF6;"></div> Your Location</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#F59E0B;"></div> Vendor Kitchen</div>
+        `;
+      }
+
+      lastStatus = status;
+    }
+
+    // ─── Smooth marker animation ───
+    function animateMarker(marker, newPos) {
+      const oldPos = marker.getLatLng();
+      const steps = 20;
+      let step = 0;
+      const dlat = (newPos[0] - oldPos.lat) / steps;
+      const dlng = (newPos[1] - oldPos.lng) / steps;
+      const interval = setInterval(() => {
+        step++;
+        marker.setLatLng([oldPos.lat + dlat * step, oldPos.lng + dlng * step]);
+        if (step >= steps) clearInterval(interval);
+      }, 50);
+    }
+
+    // ─────────────────────────────────────────────
+    // MAIN FETCH FUNCTION
+    // ─────────────────────────────────────────────
+    let firstLoad = true;
+
+    async function fetchTracking() {
+      if (!trackingId) return;
       try {
         const res = await fetch(`${API}/track/live/${trackingId}`, {
-          headers: { "x-auth-token": token }
+          headers: { 'x-auth-token': token }
         });
         const data = await res.json();
 
         if (data.success) {
-          const { status, meal_type, location, distance, eta } = data.trackingData;
+          const td = data.trackingData;
+          renderPanel(td);
+          updateMap(td);
 
-          // Update UI
-          document.getElementById('mealType').innerText = meal_type;
-          document.getElementById('orderStatus').innerText = `Status: ${status}`;
-          document.getElementById('etaDisplay').innerText = `${eta} mins`;
-
-          const { customer, vendor, rider } = location;
-
-          // 1. Draw Vendor & Customer
-          if (!vendorMarker) {
-             vendorMarker = L.marker([vendor.lat, vendor.lng], { icon: vendorIcon }).addTo(map).bindPopup("Vendor Kitchen");
+          // If delivered, stop polling
+          if (td.status === 'delivered') {
+            clearInterval(pollInterval);
           }
-          if (!userMarker) {
-             userMarker = L.marker([customer.lat, customer.lng], { icon: userIcon }).addTo(map).bindPopup("Delivery Location");
+        } else {
+          if (firstLoad) {
+            document.getElementById('trackPanel').innerHTML = `
+              <div class="order-summary-card">
+                <div class="loading-state">
+                  <span style="font-size:40px;">❌</span>
+                  <p style="color:#E61C23; font-weight:700; font-size:16px;">Order Not Found</p>
+                  <p style="color:#888; font-size:13px;">Tracking ID: <b>${trackingId}</b></p>
+                  <a href="orders.html" style="
+                    margin-top:12px; padding:10px 24px;
+                    background:var(--accent-primary); color:white;
+                    border-radius:10px; text-decoration:none;
+                    font-weight:600; font-size:14px;
+                  ">View My Orders</a>
+                </div>
+              </div>
+            `;
           }
-
-          // 2. Draw Rider
-          if (!riderMarker) {
-             riderMarker = L.marker([rider.lat, rider.lng], { icon: riderIcon }).addTo(map).bindPopup("Delivery Partner");
-          } else {
-             riderMarker.setLatLng([rider.lat, rider.lng]);
-          }
-
-          // 3. Draw Route (Simple Polyline for demo)
-          if (polyline) map.removeLayer(polyline);
-          polyline = L.polyline([
-             [rider.lat, rider.lng],
-             [customer.lat, customer.lng]
-          ], { color: 'var(--accent-primary)', weight: 4, dashArray: '5, 10' }).addTo(map);
-
-          // Auto-adjust zoom to fit all markers
-          const group = new L.featureGroup([vendorMarker, userMarker, riderMarker]);
-          map.fitBounds(group.getBounds(), { padding: [50, 50] });
-
         }
       } catch (err) {
-        console.error("Tracking Error:", err);
+        console.error('Tracking error:', err);
+        if (firstLoad) {
+          document.getElementById('trackPanel').innerHTML = `
+            <div class="order-summary-card">
+              <div class="loading-state">
+                <span style="font-size:40px;">⚠️</span>
+                <p style="color:#E61C23; font-weight:700;">Server Unreachable</p>
+                <p style="color:#888; font-size:13px;">Please ensure the backend is running on port 5000.</p>
+              </div>
+            </div>
+          `;
+        }
       }
+      firstLoad = false;
     }
 
-    // Initial fetch
-    updateTracking();
+    // Start polling
+    fetchTracking();
+    const pollInterval = setInterval(fetchTracking, 5000);
 
-    // Poll every 5 seconds for live updates
-    setInterval(updateTracking, 5000);
-
+    lucide.createIcons();
   </script>
 </body>
 </html>

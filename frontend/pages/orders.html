@@ -3,84 +3,154 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order History - Smart Tiffin</title>
+    <title>My Orders — Smart Tiffin 🍱</title>
+    <meta name="description" content="View and track all your Smart Tiffin orders. Get live tracking for active orders.">
     <link rel="stylesheet" href="../assets/css/main.css">
     <script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body><div class="dash-layout" style="display: flex; flex-direction: row; width: 100%;">
-
-    <div class="sidebar">
-        <div class="logo">
-            <i data-lucide="layout-dashboard"></i>
-            <span>Smart Tiffin</span>
-        </div>
-        <nav>
-            <a href="dashboard.html"><i data-lucide="home"></i> Overview</a>
-            <a href="subscriptions.html"><i data-lucide="calendar"></i> Subscriptions</a>
-            <a href="orders.html" class="active"><i data-lucide="shopping-bag"></i> My Orders</a>
-            <a href="notifications.html"><i data-lucide="bell"></i> Notifications</a>
-            <a href="settings.html"><i data-lucide="settings"></i> Settings</a>
-        </nav>
-        <button onclick="handleLogout()" style="border:none; cursor:pointer;"><i data-lucide="log-out"></i> Signout</button>
-    </div>
-
-    <div class="main-content">
-        <div class="dash-header">
-            <h1>Order History</h1>
-            <p>View and manage all your past meal orders.</p>
-        </div>
-
-        <div class="dash-card">
-            <div id="fullHistory" class="dash-grid">
-                <!-- Orders will be loaded here -->
-            </div>
-        </div>
-    </div>
-
-    <script>
-        const API_BASE = "http://localhost:5000/api/dash";
-        const token = localStorage.getItem("token");
-
-        lucide.createIcons();
-
-        async function loadFullHistory() {
-            const res = await fetch(`${API_BASE}/orders`, {
-                headers: { "x-auth-token": token }
-            });
-            const data = await res.json();
-            if (data.success) {
-                const container = document.getElementById("fullHistory");
-                container.innerHTML = data.orders.map(o => `
-                    <div class="dash-card">
-                        <div style="display:flex; justify-content:space-between;">
-                            <h4>${o.meal_type}</h4>
-                            <span class="status-pill status-${o.status.replace(/ /g, '-')}">${o.status}</span>
-                        </div>
-                        <p style="font-size:12px; margin: 10px 0;">ID: ${o.tracking_id}</p>
-                        <p style="font-weight:bold;">₹${o.total_price}</p>
-                        <small style="color:var(--text-muted)">${new Date(o.created_at).toLocaleString()}</small>
-                    </div>
-                `).join("");
-            }
-        }
-
-        function handleLogout() {
-            localStorage.removeItem("token");
-            localStorage.removeItem("user");
-            window.location.href = "../index.html";
-        }
-
-        loadFullHistory();
-    </script>
-
     <style>
-        .status-pill {
+        :root { --glass: rgba(255,255,255,0.8); }
+        body { background: linear-gradient(135deg, #FDF8E1 0%, #FFF5F5 100%); }
+
+        /* ─── Order Card Premium ─── */
+        .order-card {
+            background: white;
+            border-radius: 18px;
+            border: 1px solid rgba(0,0,0,0.06);
+            padding: 0;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            transition: all 0.3s ease;
+            animation: fadeCard 0.4s ease forwards;
+            opacity: 0;
+        }
+
+        .order-card:hover {
+            box-shadow: 0 8px 32px rgba(0,0,0,0.09);
+            transform: translateY(-3px);
+        }
+
+        @keyframes fadeCard {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .order-card-header {
+            padding: 16px 20px 14px;
+            border-bottom: 1px solid #F1F5F9;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .order-card-header .meal-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #121212;
+            letter-spacing: -0.3px;
+        }
+
+        .order-card-header .order-date {
+            font-size: 12px;
+            color: #888;
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .order-card-body {
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .order-card-body .order-price {
+            font-size: 20px;
+            font-weight: 800;
+            color: #121212;
+            letter-spacing: -0.5px;
+        }
+
+        .order-card-body .tracking-id {
+            font-size: 11px;
+            font-family: 'Courier New', monospace;
+            color: #888;
+            background: #F8FAFC;
             padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid #E5E7EB;
+        }
+
+        .order-card-footer {
+            padding: 14px 20px;
+            background: #F8FAFC;
+            border-top: 1px solid #F1F5F9;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* ─── Track Button ─── */
+        .btn-track {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #E61C23, #FF6B6B);
+            color: white;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(230,28,35,0.25);
+            letter-spacing: -0.2px;
+        }
+
+        .btn-track:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(230,28,35,0.35);
+        }
+
+        .btn-track-outline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 18px;
+            border-radius: 10px;
+            background: white;
+            color: #555;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            border: 1px solid #E5E7EB;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-track-outline:hover {
+            background: #F8FAFC;
+            border-color: #CBD5E1;
+        }
+
+        /* ─── Status Pills ─── */
+        .status-pill {
+            padding: 5px 12px;
             border-radius: 20px;
             font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
+            font-weight: 700;
+            text-transform: capitalize;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
+
         .status-placed { background: #E0F2FE; color: #0369A1; }
         .status-preparing { background: #FEF3C7; color: #92400E; }
         .status-assigned { background: #EDE9FE; color: #5B21B6; }
@@ -90,5 +160,376 @@
         .status-delivery { background: #DCFCE7; color: #166534; }
         .status-delivered { background: #D1FAE5; color: #065F46; }
         .status-cancelled { background: #FEE2E2; color: #991B1B; }
+
+        /* Active pulse for live orders */
+        .status-pill.live-order::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: currentColor;
+            border-radius: 50%;
+            animation: blink 1.2s ease infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        /* ─── Header & Search ─── */
+        .orders-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .orders-header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 10px 16px;
+            flex: 1;
+            max-width: 300px;
+        }
+
+        .search-box input {
+            border: none;
+            outline: none;
+            font-size: 14px;
+            color: #121212;
+            background: transparent;
+            width: 100%;
+            font-family: inherit;
+        }
+
+        .search-box input::placeholder { color: #94A3B8; }
+
+        /* ─── Filter Tabs ─── */
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1.5px solid #E5E7EB;
+            background: white;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-tab.active {
+            background: #E61C23;
+            color: white;
+            border-color: #E61C23;
+            box-shadow: 0 4px 12px rgba(230,28,35,0.2);
+        }
+
+        .filter-tab:hover:not(.active) {
+            border-color: #CBD5E1;
+            background: #F8FAFC;
+        }
+
+        /* ─── Orders Grid ─── */
+        .orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        /* ─── Empty State ─── */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            grid-column: 1 / -1;
+        }
+
+        .empty-state .emoji { font-size: 48px; margin-bottom: 16px; }
+        .empty-state h3 { font-size: 18px; font-weight: 700; color: #121212; margin-bottom: 8px; }
+        .empty-state p { color: #888; font-size: 14px; }
+
+        /* ─── Stats Bar ─── */
+        .stats-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .stat-chip {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .stat-chip .chip-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
     </style>
-</div></body></html>
+</head>
+<body>
+<div class="dash-layout" style="display:flex; flex-direction:row; width:100%;">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <i data-lucide="utensils" style="color:var(--accent-primary);"></i>
+            <span>Smart Tiffin</span>
+        </div>
+        <nav>
+            <a href="dashboard.html"><i data-lucide="home"></i> Overview</a>
+            <a href="subscriptions.html"><i data-lucide="calendar"></i> Subscriptions</a>
+            <a href="orders.html" class="active"><i data-lucide="shopping-bag"></i> My Orders</a>
+            <a href="notifications.html"><i data-lucide="bell"></i> Notifications</a>
+            <a href="settings.html"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <button onclick="handleLogout()" style="width:100%; padding:12px; border-radius:10px; border:1px solid #eee; background:white; color:#666; cursor:pointer; display:flex; align-items:center; gap:8px; justify-content:center; font-size:13px; font-weight:600;">
+            <i data-lucide="log-out"></i> Sign Out
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+        <!-- Header -->
+        <div class="orders-header">
+            <div>
+                <h1>My Orders 📦</h1>
+                <p style="color:var(--text-muted); font-size:14px; margin-top:4px;">Track and manage all your tiffin orders</p>
+            </div>
+            <div class="search-box">
+                <i data-lucide="search" style="width:16px; height:16px; color:#94A3B8; flex-shrink:0;"></i>
+                <input type="text" id="searchInput" placeholder="Search by meal or tracking ID..." oninput="filterOrders()">
+            </div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-chip">
+                <div class="chip-icon" style="background:#EBF5FF;">📦</div>
+                <span><b id="totalCount">0</b> Total</span>
+            </div>
+            <div class="stat-chip">
+                <div class="chip-icon" style="background:#D1FAE5;">🚀</div>
+                <span><b id="activeCount">0</b> Active</span>
+            </div>
+            <div class="stat-chip">
+                <div class="chip-icon" style="background:#F0FDF4;">✅</div>
+                <span><b id="deliveredCount">0</b> Delivered</span>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <button class="filter-tab active" onclick="setFilter('all', this)">All Orders</button>
+            <button class="filter-tab" onclick="setFilter('active', this)">🚀 Active</button>
+            <button class="filter-tab" onclick="setFilter('delivered', this)">✅ Delivered</button>
+            <button class="filter-tab" onclick="setFilter('cancelled', this)">❌ Cancelled</button>
+        </div>
+
+        <!-- Orders Grid -->
+        <div class="orders-grid" id="ordersGrid">
+            <div class="empty-state">
+                <div class="emoji">⏳</div>
+                <h3>Loading your orders...</h3>
+                <p>Fetching your tiffin history</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://localhost:5000/api/dash";
+    const token = localStorage.getItem("token");
+    if (!token) window.location.href = "login.html";
+
+    lucide.createIcons();
+
+    let allOrders = [];
+    let currentFilter = 'all';
+
+    const ACTIVE_STATUSES = ['placed', 'preparing', 'assigned', 'accepted', 'picked up', 'out for delivery'];
+
+    function isActive(status) {
+        return ACTIVE_STATUSES.includes(status);
+    }
+
+    function getStatusEmoji(status) {
+        const map = {
+            'placed': '✅', 'preparing': '👨‍🍳', 'assigned': '🛵',
+            'accepted': '📲', 'picked up': '📦', 'out for delivery': '🚀',
+            'delivered': '🎉', 'cancelled': '❌'
+        };
+        return map[status] || '📋';
+    }
+
+    function renderOrders(orders) {
+        const grid = document.getElementById('ordersGrid');
+
+        if (!orders || orders.length === 0) {
+            grid.innerHTML = `
+                <div class="empty-state">
+                    <div class="emoji">🍽️</div>
+                    <h3>No orders found</h3>
+                    <p>Try a different filter or place your first order!</p>
+                    <a href="dashboard.html" style="
+                        display:inline-block; margin-top:16px; padding:10px 24px;
+                        background:linear-gradient(135deg,#E61C23,#FF6B6B); color:white;
+                        border-radius:10px; text-decoration:none; font-weight:700; font-size:14px;
+                    ">Order Now →</a>
+                </div>
+            `;
+            return;
+        }
+
+        grid.innerHTML = orders.map((o, i) => {
+            const live = isActive(o.status);
+            const statusKey = o.status.replace(/ /g, '-');
+            const canTrack = o.status !== 'cancelled';
+            const date = new Date(o.created_at);
+            const dateStr = date.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+            const timeStr = date.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+            const delay = Math.min(i * 0.05, 0.4);
+
+            return `
+            <div class="order-card" style="animation-delay:${delay}s;">
+                <div class="order-card-header">
+                    <div>
+                        <div class="meal-name">${o.meal_type}</div>
+                        <div class="order-date">
+                            <i data-lucide="clock" style="width:11px;height:11px;"></i>
+                            ${dateStr} at ${timeStr}
+                        </div>
+                    </div>
+                    <span class="status-pill status-${statusKey} ${live ? 'live-order' : ''}">
+                        ${getStatusEmoji(o.status)} ${o.status}
+                    </span>
+                </div>
+                <div class="order-card-body">
+                    <div class="order-price">₹${o.total_price}</div>
+                    <div class="tracking-id">${o.tracking_id}</div>
+                </div>
+                <div class="order-card-footer">
+                    ${canTrack ? `
+                    <a href="track.html?id=${o.tracking_id}" class="btn-track">
+                        <i data-lucide="${live ? 'map-pin' : 'map'}" style="width:14px;height:14px;"></i>
+                        ${live ? '🔴 Track Live' : 'View Tracking'}
+                    </a>` : ''}
+                    <div style="flex:1;"></div>
+                    <span style="font-size:11px; color:#888; font-weight:500;">
+                        Qty: ${o.quantity || 1}
+                    </span>
+                </div>
+            </div>
+            `;
+        }).join('');
+
+        lucide.createIcons();
+    }
+
+    function filterOrders() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        let filtered = allOrders;
+
+        if (currentFilter === 'active') {
+            filtered = filtered.filter(o => isActive(o.status));
+        } else if (currentFilter === 'delivered') {
+            filtered = filtered.filter(o => o.status === 'delivered');
+        } else if (currentFilter === 'cancelled') {
+            filtered = filtered.filter(o => o.status === 'cancelled');
+        }
+
+        if (search) {
+            filtered = filtered.filter(o =>
+                o.tracking_id.toLowerCase().includes(search) ||
+                o.meal_type.toLowerCase().includes(search)
+            );
+        }
+
+        renderOrders(filtered);
+    }
+
+    function setFilter(filter, btn) {
+        currentFilter = filter;
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        filterOrders();
+    }
+
+    async function loadOrders() {
+        try {
+            const res = await fetch(`${API_BASE}/orders`, { headers: { "x-auth-token": token } });
+            const data = await res.json();
+
+            if (data.success) {
+                allOrders = data.orders;
+
+                // Update stats
+                document.getElementById('totalCount').textContent = allOrders.length;
+                document.getElementById('activeCount').textContent = allOrders.filter(o => isActive(o.status)).length;
+                document.getElementById('deliveredCount').textContent = allOrders.filter(o => o.status === 'delivered').length;
+
+                filterOrders();
+            } else {
+                document.getElementById('ordersGrid').innerHTML = `
+                    <div class="empty-state">
+                        <div class="emoji">⚠️</div>
+                        <h3>Could not load orders</h3>
+                        <p>Please try again later.</p>
+                    </div>
+                `;
+            }
+        } catch(err) {
+            console.error(err);
+            document.getElementById('ordersGrid').innerHTML = `
+                <div class="empty-state">
+                    <div class="emoji">🔌</div>
+                    <h3>Server not reachable</h3>
+                    <p>Check your connection or backend status.</p>
+                </div>
+            `;
+        }
+    }
+
+    function handleLogout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "../index.html";
+    }
+
+    loadOrders();
+</script>
+
+</div></body>
+</html>

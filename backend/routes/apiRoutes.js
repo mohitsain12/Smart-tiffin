@@ -693,6 +693,31 @@ router.get("/track/live/:id", auth, (req, res) => {
 });
 
 // ============================
+// ✅ SIMPLE ORDER TRACK LOOKUP
+// (Used by dashboard quick-track card — returns basic order info)
+// NOTE: Must be declared AFTER /track/live/:id to avoid shadowing
+// ============================
+router.get("/track/:id", auth, (req, res) => {
+  const trackingId = req.params.id;
+  const userId = req.user.id;
+
+  const sql = `
+    SELECT o.id, o.tracking_id, o.meal_type, o.status, o.created_at, o.total_price,
+           v.name as vendor_name
+    FROM orders o
+    LEFT JOIN users v ON o.vendor_id = v.id
+    WHERE o.tracking_id = ? AND o.user_id = ?
+    LIMIT 1
+  `;
+
+  db.query(sql, [trackingId, userId], (err, results) => {
+    if (err) return res.status(500).json({ success: false, message: "Database error" });
+    if (results.length === 0) return res.status(404).json({ success: false, message: "Order not found" });
+    res.json({ success: true, order: results[0] });
+  });
+});
+
+// ============================
 // ✅ UPDATE PROFILE
 // ============================
 router.post("/update-profile", auth, (req, res) => {
